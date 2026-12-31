@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="متابعة الطلبات: التتبع، الحالة، الولاية، المنتوج.">
+<title>متابعة الطلبات — COD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0f172a;--muted:#475569;--line:#e2e8f0;--brand:#0f766e;--bg:#f6f8fa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic',system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 14px 60px}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+h1{font-size:19px;margin:0}
+.sub{font-size:12px;color:var(--muted)}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;border-radius:10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tab{padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:600;cursor:pointer}
+.tab.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.bar input,.bar select{font:inherit;font-size:13px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}
+.bar input{flex:1;min-width:180px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px}
+.kpi .k{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:21px;font-weight:700}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:#f1f5f9;color:#334155;font-size:12px;text-align:right;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody td{padding:10px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+.ph{direction:ltr;text-align:right;color:#1e293b}
+.track{direction:ltr;font-family:ui-monospace,monospace;font-size:12px;color:#334155}
+.tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700}
+.tag.new{background:#fef3c7;color:#713f12}.tag.sent{background:#dbeafe;color:#1e3a8a}
+.tag.ok{background:#dcfce7;color:#14532d}.tag.bad{background:#fee2e2;color:#7f1d1d}
+.tag.wait{background:#e2e8f0;color:#334155}
+.empty{padding:36px;text-align:center;color:var(--muted)}
+@media(max-width:760px){thead{display:none}tbody td{display:block;border:0;padding:4px 12px}tbody tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}td::before{content:attr(data-l);display:inline-block;color:var(--muted);font-size:11px;min-width:80px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <div><h1>متابعة الطلبات</h1><div class="sub" id="upd">—</div></div>
+    <div style="display:flex;gap:8px"><a class="btn" href="dashboard.html">لوحة الطلبات</a><button class="btn primary" onclick="load(true)">تحديث</button></div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button class="tab" data-range="today">اليوم</button>
+    <button class="tab" data-range="week">الأسبوع</button>
+    <button class="tab" data-range="month">الشهر</button>
+    <button class="tab on" data-range="all">الكل</button>
+  </div>
+  <div class="bar">
+    <input id="q" placeholder="بحث: اسم، هاتف، تتبع، بلدية…" oninput="render()">
+    <select id="f" onchange="render()">
+      <option value="">كل الحالات</option>
+      <option value="جديد">جديد</option>
+      <option value="أُرسل">أُرسل</option>
+      <option value="مؤكد">مؤكد</option>
+      <option value="ملغى">ملغى</option>
+    </select>
+  </div>
+  <section class="kpis" id="kpis"></section>
+  <div class="card">
+    <table>
+      <thead><tr><th>التاريخ</th><th>رقم التتبع</th><th>الحالة</th><th>الاسم</th><th>الهاتف</th><th>الولاية</th><th>البلدية</th><th>المنتوج</th><th>المجموع</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="9" class="empty">جاري التحميل…</td></tr></tbody>
+    </table>
+  </div>
+</main>
+<script>
+const API="https://script.google.com/macros/s/AKfycbzaaaYNe6MD1m_eBubEkzojuh8mK5c_4cOmPI7JLNpKj8pAtAaDCso-hVnN2R6iEUCg/exec";
+let DATA=[], RANGE="all";
+function jsonp(p){return new Promise((res,rej)=>{const cb="cb"+Math.round(Math.random()*1e9);const s=document.createElement("script");const t=setTimeout(()=>{clean();rej(new Error("timeout"))},25000);function clean(){clearTimeout(t);delete window[cb];s.remove()}window[cb]=d=>{clean();res(d)};s.onerror=()=>{clean();rej(new Error("network"))};s.src=API+"?"+new URLSearchParams(p)+"&callback="+cb;document.body.appendChild(s)})}
+async function load(spin){
+  try{
+    const d=await jsonp({listorders:1});
+    if(!d||!d.ok)throw new Error((d&&d.error)||"خطأ");
+    DATA=d.rows||[];
+    document.getElementById("upd").textContent="آخر تحديث: "+new Date().toLocaleTimeString("ar-DZ");
+    kpis();render();
+  }catch(e){document.getElementById("rows").innerHTML='<tr><td colspan="9" class="empty">تعذّر التحميل: '+e.message+'</td></tr>'}
+}
+function inRange(r){
+  if(RANGE==="all")return true;
+  const t=new Date(r.iso||r.date||"").getTime(); if(isNaN(t))return true;
+  const now=Date.now(), day=86400000;
+  if(RANGE==="today")return new Date().toDateString()===new Date(t).toDateString();
+  if(RANGE==="week")return now-t<7*day;
+  if(RANGE==="month")return now-t<31*day;
+  return true;
+}
+function cls(s){return s==="جديد"?"new":s==="أُرسل"?"sent":s==="مؤكد"?"ok":s==="ملغى"?"bad":"wait"}
+function kpis(){
+  const R=DATA.filter(inRange);
+  const c=s=>R.filter(r=>r.status===s).length;
+  const t=R.filter(r=>r.status!=="ملغى").reduce((a,r)=>a+(Number(r.total)||0),0);
+  document.getElementById("kpis").innerHTML=
+    '<div class="kpi"><div class="k">الطلبات</div><div class="v">'+R.length+'</div></div>'+
+    '<div class="kpi"><div class="k">جديد</div><div class="v" style="color:#92400e">'+c("جديد")+'</div></div>'+
+    '<div class="kpi"><div class="k">أُرسل</div><div class="v" style="color:#1e40af">'+c("أُرسل")+'</div></div>'+
+    '<div class="kpi"><div class="k">مؤكد</div><div class="v" style="color:#166534">'+c("مؤكد")+'</div></div>'+
+    '<div class="kpi"><div class="k">ملغى</div><div class="v" style="color:#991b1b">'+c("ملغى")+'</div></div>'+
+    '<div class="kpi"><div class="k">المجموع</div><div class="v">'+t.toLocaleString("fr-DZ")+' <small>دج</small></div></div>';
+}
+function render(){
+  const q=(document.getElementById("q").value||"").trim().toLowerCase();
+  const f=document.getElementById("f").value;
+  const rows=DATA.filter(inRange).filter(r=>{
+    const okF=!f||r.status===f;
+    const okQ=!q||[r.name,r.phone,r.commune,r.product,r.tracking].join(" ").toLowerCase().includes(q);
+    return okF&&okQ;
+  });
+  if(!rows.length){document.getElementById("rows").innerHTML='<tr><td colspan="9" class="empty">ما كاينش نتائج</td></tr>';return}
+  document.getElementById("rows").innerHTML=rows.map(r=>
+    "<tr>"+
+    '<td data-l="التاريخ" class="sub">'+(r.date||"")+"</td>"+
+    '<td data-l="التتبع">'+(r.tracking?'<span class="track">'+r.tracking+"</span>":"—")+"</td>"+
+    '<td data-l="الحالة"><span class="tag '+cls(r.status)+'">'+(r.status||"—")+"</span></td>"+
+    '<td data-l="الاسم">'+(r.name||"")+"</td>"+
+    '<td data-l="الهاتف" class="ph">'+(r.phone||"")+"</td>"+
+    '<td data-l="الولاية">'+(r.wilaya||"")+"</td>"+
+    '<td data-l="البلدية">'+(r.commune||"")+"</td>"+
+    '<td data-l="المنتوج">'+(r.product||"")+"</td>"+
+    '<td data-l="المجموع">'+(Number(r.total)||0).toLocaleString("fr-DZ")+"</td></tr>").join("");
+}
+document.getElementById("tabs").addEventListener("click",e=>{
+  const b=e.target.closest("[data-range]"); if(!b)return;
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));
+  RANGE=b.getAttribute("data-range"); kpis(); render();
+});
+load();
+</script>
+</body>
+</html>
