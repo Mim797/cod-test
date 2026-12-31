@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>منصة COD — لوحة التحكم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0f172a;--muted:#475569;--line:#e2e8f0;--brand:#0f766e;--bg:#f1f5f9}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:var(--ink);background:var(--bg);overflow:hidden}
+aside{width:220px;background:#0f172a;color:#e2e8f0;display:flex;flex-direction:column;padding:14px 10px;flex:none}
+.brand{font-weight:800;font-size:17px;padding:6px 8px 14px}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav a{color:#cbd5e1;text-decoration:none;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer}
+.nav a:hover{background:#1e293b;color:#fff}
+.nav a.on{background:var(--brand);color:#fff}
+.sp{flex:1}
+.tip{font-size:11px;color:#64748b;padding:0 10px}
+main{flex:1;min-width:0}
+iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
+@media(max-width:700px){
+  body{flex-direction:column;height:auto;min-height:100vh}
+  aside{width:100%;flex-direction:row;align-items:center;gap:6px;padding:8px;overflow-x:auto}
+  .brand{padding:0 6px;font-size:14px;white-space:nowrap}
+  .nav{flex-direction:row}
+  .nav a{white-space:nowrap;padding:8px 10px;font-size:13px}
+  .sp,.tip{display:none}
+  main{height:calc(100vh - 52px)}
+}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">📦 COD — لوحة التحكم</div>
+  <nav class="nav" id="nav">
+    <a data-p="dashboard.html" class="on">🏠 لوحة الطلبات</a>
+    <a data-p="track.html">🚚 متابعة الطلبات</a>
+    <a data-p="stock.html">📦 المخزون</a>
+    <a data-p="delivery.html">💰 أسعار التوصيل</a>
+    <a data-p="finance.html">📊 المالية</a>
+    <a data-p="./">🛍️ المتجر</a>
+  </nav>
+  <div class="sp"></div>
+  <div class="tip">أي قسم يفتح هنا — نفس التبويب</div>
+</aside>
+<main><iframe id="fr" title="القسم"></iframe></main>
+<script>
+var fr=document.getElementById("fr");
+function open(p){
+  fr.src=p;
+  document.querySelectorAll("#nav a").forEach(function(a){a.classList.toggle("on",a.getAttribute("data-p")===p)});
+  try{history.replaceState(null,"","?p="+encodeURIComponent(p))}catch(e){}
+}
+document.getElementById("nav").addEventListener("click",function(e){
+  var a=e.target.closest("a[data-p]"); if(!a)return; e.preventDefault(); open(a.getAttribute("data-p"));
+});
+var start=new URLSearchParams(location.search).get("p")||"dashboard.html";
+open(start);
+</script>
+</body>
+</html>
