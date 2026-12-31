@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المالية — COD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0f172a;--muted:#475569;--line:#e2e8f0;--brand:#0f766e;--bg:#f6f8fa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic',system-ui,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:18px 14px 60px}
+h1{font-size:19px;margin:0 0 4px}
+.sub{font-size:12px;color:var(--muted);margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px}
+.kpi .k{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:20px;font-weight:700}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f1f5f9;color:#334155;font-size:12px;text-align:right;padding:10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid #f1f5f9}
+.num{font-variant-numeric:tabular-nums}
+a.btn{display:inline-block;margin-top:12px;margin-inline-end:8px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);font-size:13px;font-weight:600;background:#fff}
+.note{margin-top:10px;font-size:12px;color:var(--muted);line-height:1.9}
+code{background:#eef2f7;padding:1px 5px;border-radius:5px;font-size:12px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>المالية</h1>
+  <div class="sub" id="upd">—</div>
+  <section class="kpis" id="kpis"></section>
+  <div class="card">
+    <table>
+      <thead><tr><th>المنتوج</th><th>طلبات</th><th>كمية</th><th>مبيعات (دج)</th><th>تكلفة المنتوج</th><th>ربح تقديري</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="6" style="text-align:center;padding:30px;color:#475569">جاري التحميل…</td></tr></tbody>
+    </table>
+  </div>
+  <p class="note">تكلفة المنتوج تتكتب في <code>data.js</code>: <code>cost: 2500</code> لكل منتوج (سعر الشراء).</p>
+  <a class="btn" href="dashboard.html">لوحة الطلبات</a>
+  <a class="btn" href="stock.html">المخزون</a>
+  <a class="btn" href="delivery.html">أسعار التوصيل</a>
+</main>
+<script src="data.js"></script>
+<script>
+const API=(window.STORE||{}).endpoint||"";
+function jsonp(p){return new Promise((res,rej)=>{const cb="cb"+Math.round(Math.random()*1e9);const s=document.createElement("script");const t=setTimeout(()=>{clean();rej(new Error("timeout"))},25000);function clean(){clearTimeout(t);delete window[cb];s.remove()}window[cb]=d=>{clean();res(d)};s.onerror=()=>{clean();rej(new Error("network"))};s.src=API+"?"+new URLSearchParams(p)+"&callback="+cb;document.body.appendChild(s)})}
+function num(n){return String(Math.round(Number(n)||0))}
+(async function(){
+  var S=window.STORE||{}, ps=S.products||[], orders=[];
+  try{ var d=await jsonp({listorders:1}); orders=(d&&d.rows)||[]; }catch(e){}
+  document.getElementById("upd").textContent="آخر تحديث: "+new Date().toLocaleTimeString("ar-DZ");
+  var live=orders.filter(function(r){return r.status!=="ملغى"});
+  var rev=live.reduce(function(a,r){return a+(Number(r.total)||0)},0);
+  var cntOk=orders.filter(function(r){return r.status==="مؤكد"}).length;
+  var cntNew=orders.filter(function(r){return r.status==="جديد"}).length;
+  var cntSent=orders.filter(function(r){return r.status==="أُرسل"}).length;
+  document.getElementById("kpis").innerHTML=
+    '<div class="kpi"><div class="k">الطلبات</div><div class="v num">'+orders.length+'</div></div>'+
+    '<div class="kpi"><div class="k">جديد</div><div class="v num">'+cntNew+'</div></div>'+
+    '<div class="kpi"><div class="k">مؤكد</div><div class="v num">'+cntOk+'</div></div>'+
+    '<div class="kpi"><div class="k">أُرسل</div><div class="v num">'+cntSent+'</div></div>'+
+    '<div class="kpi"><div class="k">المبيعات (بلا ملغى)</div><div class="v num">'+num(rev)+' <small>دج</small></div></div>';
+  document.getElementById("rows").innerHTML=ps.map(function(p){
+    var mine=live.filter(function(r){return String(r.product||"")===String(p.name||"")});
+    var qty=mine.reduce(function(a,r){return a+(Number(r.qty)||0)},0);
+    var sales=mine.reduce(function(a,r){return a+(Number(r.total)||0)},0);
+    var cost=Number(p.cost||0)*qty;
+    return "<tr><td>"+(p.name||"")+"</td><td class=num>"+mine.length+"</td><td class=num>"+num(qty)+"</td><td class=num>"+num(sales)+"</td><td class=num>"+num(cost)+"</td><td class=num><b>"+num(sales-cost)+"</b></td></tr>";
+  }).join("")||"<tr><td colspan=6 style='text-align:center;padding:30px'>ما كاينش منتوجات</td></tr>";
+})();
+</script>
+</body>
+</html>
