@@ -67,8 +67,10 @@ offers:[{qty:1,price:2500,label:"باك واحد (10 أزواج)",badge:""},{qty
   document.addEventListener('input', function(ev){
     if (ev.target && ev.target.classList && ev.target.classList.contains('bad')) ev.target.classList.remove('bad');
   });
-  /* إزالة الـhighlight كي يختار الولاية */
   document.addEventListener('change', function(ev){
     if (ev.target && ev.target.classList && ev.target.classList.contains('bad')) ev.target.classList.remove('bad');
   });
 })();
+
+/* أرقام بلا فراغات — بيد RTL كانت تقلب 3 800 ← 8003 */
+Number.prototype.toLocaleString = function(){ try { return new Intl.NumberFormat('en-US',{useGrouping:false}).format(Number(this)); } catch(e){ return String(Number(this)); } };
