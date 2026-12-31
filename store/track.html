@@ -73,6 +73,9 @@ tbody td{padding:10px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
   </div>
 </main>
 <script>
+var WIL={1:"أدرار",2:"الشلف",3:"الأغواط",4:"أم البواقي",5:"باتنة",6:"بجاية",7:"بسكرة",8:"بشار",9:"البليدة",10:"البويرة",11:"تمنراست",12:"تبسة",13:"تلمسان",14:"تيارت",15:"تيزي وزو",16:"الجزائر",17:"الجلفة",18:"جيجل",19:"سطيف",20:"سعيدة",21:"سكيكدة",22:"سيدي بلعباس",23:"عنابة",24:"قالمة",25:"قسنطينة",26:"المدية",27:"مستغانم",28:"المسيلة",29:"معسكر",30:"ورقلة",31:"وهران",32:"البيض",33:"إليزي",34:"برج بوعريريج",35:"بومرداس",36:"الطارف",37:"تندوف",38:"تيسمسيلت",39:"الوادي",40:"خنشلة",41:"سوق أهراس",42:"تيبازة",43:"ميلة",44:"عين الدفلى",45:"النعامة",46:"عين تموشنت",47:"غرداية",48:"غليزان",49:"تيميمون",50:"برج باجي مختار",51:"أولاد جلال",52:"بني عباس",53:"عين صالح",54:"عين قزام",55:"تقرت",56:"جانت",57:"المغير",58:"المنيعة"};
+function num(n){return String(Math.round(Number(n)||0))}
+function wlabel(v){var k=String(Number(v)||v); return WIL[k]? (k+" - "+WIL[k]) : (v||"");}
 const API="https://script.google.com/macros/s/AKfycbzaaaYNe6MD1m_eBubEkzojuh8mK5c_4cOmPI7JLNpKj8pAtAaDCso-hVnN2R6iEUCg/exec";
 let DATA=[], RANGE="all";
 function jsonp(p){return new Promise((res,rej)=>{const cb="cb"+Math.round(Math.random()*1e9);const s=document.createElement("script");const t=setTimeout(()=>{clean();rej(new Error("timeout"))},25000);function clean(){clearTimeout(t);delete window[cb];s.remove()}window[cb]=d=>{clean();res(d)};s.onerror=()=>{clean();rej(new Error("network"))};s.src=API+"?"+new URLSearchParams(p)+"&callback="+cb;document.body.appendChild(s)})}
@@ -105,7 +108,7 @@ function kpis(){
     '<div class="kpi"><div class="k">أُرسل</div><div class="v" style="color:#1e40af">'+c("أُرسل")+'</div></div>'+
     '<div class="kpi"><div class="k">مؤكد</div><div class="v" style="color:#166534">'+c("مؤكد")+'</div></div>'+
     '<div class="kpi"><div class="k">ملغى</div><div class="v" style="color:#991b1b">'+c("ملغى")+'</div></div>'+
-    '<div class="kpi"><div class="k">المجموع</div><div class="v">'+t.toLocaleString("fr-DZ")+' <small>دج</small></div></div>';
+    '<div class="kpi"><div class="k">المجموع</div><div class="v">'+num(t)+' <small>دج</small></div></div>';
 }
 function render(){
   const q=(document.getElementById("q").value||"").trim().toLowerCase();
@@ -123,10 +126,10 @@ function render(){
     '<td data-l="الحالة"><span class="tag '+cls(r.status)+'">'+(r.status||"—")+"</span></td>"+
     '<td data-l="الاسم">'+(r.name||"")+"</td>"+
     '<td data-l="الهاتف" class="ph">'+(r.phone||"")+"</td>"+
-    '<td data-l="الولاية">'+(r.wilaya||"")+"</td>"+
+    '<td data-l="الولاية">'+wlabel(r.wilaya)+"</td>"+
     '<td data-l="البلدية">'+(r.commune||"")+"</td>"+
     '<td data-l="المنتوج">'+(r.product||"")+"</td>"+
-    '<td data-l="المجموع">'+(Number(r.total)||0).toLocaleString("fr-DZ")+"</td></tr>").join("");
+    '<td data-l="المجموع">'+num(r.total)+"</td></tr>").join("");
 }
 document.getElementById("tabs").addEventListener("click",e=>{
   const b=e.target.closest("[data-range]"); if(!b)return;
