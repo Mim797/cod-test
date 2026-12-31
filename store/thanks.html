@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>شكراً — تلقّينا طلبك ✅</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--c:#0e9f6e;--deep:#06301f;--ink:#101827;--muted:#475569;--line:#e5e9ee;--soft:#effaf5;--bg:#eef2ef}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;line-height:1.7;display:grid;place-items:center;min-height:100vh;padding:20px}
+.card{background:#fff;border-radius:24px;padding:26px 20px;max-width:460px;width:100%;text-align:center;box-shadow:0 20px 50px -30px rgba(6,48,31,.6)}
+.tick{width:74px;height:74px;border-radius:50%;background:var(--soft);border:2px solid #b7e2d0;color:var(--c);font-size:38px;display:grid;place-items:center;margin:0 auto 14px}
+h1{font-size:24px;margin:0 0 8px}
+p{color:var(--muted);margin:0 0 14px;font-size:15px}
+.box{background:var(--soft);border:1px solid #d7f0e5;border-radius:16px;padding:12px 14px;text-align:start;display:grid;gap:6px;margin-bottom:14px}
+.row{display:flex;justify-content:space-between;font-size:14px;color:#334155}
+.row.total{font-weight:800;color:var(--deep);border-top:1px dashed #b7e2d0;padding-top:6px}
+a.wa{display:inline-block;background:#128c7e;color:#fff;font-weight:800;border-radius:14px;padding:12px 18px;text-decoration:none;font-size:15px}
+a.back{display:block;margin-top:12px;color:var(--c);font-weight:700;text-decoration:none;font-size:14px}
+footer{margin-top:16px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="tick" aria-hidden="true">✓</div>
+  <h1>شكراً! تلقّينا طلبك ✅</h1>
+  <p>نتصلو بيك في أقرب وقت باش نأكدو الطلب قبل ما نبعثوه.</p>
+  <div class="box" id="box"></div>
+  <a class="wa" id="wa" target="_blank" rel="noopener">💬 أكّد على واتساب</a>
+  <a class="back" href="./">← رجوع للمتجر</a>
+  <footer id="foot"></footer>
+</main>
+<script src="data.js"></script>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search), S=window.STORE||{};
+  var total=q.get("total")||"", qty=q.get("qty")||"", offer=q.get("offer")||"", ref=q.get("ref")||"";
+  try{ if(!total){var o=JSON.parse(sessionStorage.getItem("cod_last_order")||"{}");total=o.total||"";qty=o.qty||"";offer=o.offer||"";ref=o.ref||""} }catch(e){}
+  var f=function(n){return String(Number(n)||0).replace(/\B(?=(\d{3})+(?!\d))/g," ")};
+  document.getElementById("box").innerHTML =
+    (offer?'<div class="row"><span>العرض</span><span>'+offer+'</span></div>':'')+
+    (qty?'<div class="row"><span>الكمية</span><span>'+qty+'</span></div>':'')+
+    (ref?'<div class="row"><span>رقم الطلب</span><span>'+ref+'</span></div>':'')+
+    (total?'<div class="row total"><span>المجموع</span><span>'+f(total)+' دج</span></div>':'');
+  var num=String(S.whatsapp||"").replace(/\D/g,"");
+  if(/^213\d{9}$/.test(num)){
+    document.getElementById("wa").href="https://wa.me/"+num+"?text="+encodeURIComponent("سلام، بغيت نأكد طلبي "+(ref?("— "+ref):"")+(total?(" — "+total+" دج"):""));
+  } else { document.getElementById("wa").style.display="none"; }
+  document.getElementById("foot").textContent = (S.brand||"") + " — الدفع عند الاستلام";
+})();
+</script>
+</body>
+</html>
