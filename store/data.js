@@ -1,4 +1,3 @@
-/* Store settings — edit this file */
 window.STORE={
 brand:"bhb store",
 endpoint:"https://script.google.com/macros/s/AKfycbzaaaYNe6MD1m_eBubEkzojuh8mK5c_4cOmPI7JLNpKj8pAtAaDCso-hVnN2R6iEUCg/exec",
@@ -37,3 +36,39 @@ offers:[{qty:1,price:2500,label:"باك واحد (10 أزواج)",badge:""},{qty
 }
 ]
 };
+
+/* ── UX patch: highlight + scroll للخانة الناقصة ── */
+(function(){
+  if (window.__uxPatch) return; window.__uxPatch = true;
+  var s = document.createElement('style');
+  s.textContent = '.in.bad{border-color:#ef4444!important;background:#fff5f5!important;box-shadow:0 0 0 4px rgba(239,68,68,.18)!important;transition:all .2s}';
+  document.addEventListener('DOMContentLoaded', function(){ document.head.appendChild(s); });
+  function pick(msg){
+    msg = msg || '';
+    if (msg.indexOf('الاسم') > -1) return document.getElementById('fName');
+    if (msg.indexOf('الهاتف') > -1) return document.getElementById('fPhone');
+    if (msg.indexOf('الولاية') > -1) return document.getElementById('fWilaya');
+    if (msg.indexOf('البلدية') > -1) return document.getElementById('fCommune');
+    return null;
+  }
+  var mo = new MutationObserver(function(){
+    var box = document.getElementById('errBox');
+    if (!box || !box.classList.contains('show')) return;
+    var el = pick(box.textContent);
+    if (!el) return;
+    el.classList.add('bad');
+    try { el.focus(); } catch(e){}
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(e){}
+    setTimeout(function(){ el.classList.remove('bad'); }, 2600);
+  });
+  document.addEventListener('DOMContentLoaded', function(){
+    var box = document.getElementById('errBox'); if (box) mo.observe(box, { attributes: true, attributeFilter: ['class'], childList: true, characterData: true, subtree: true });
+  });
+  document.addEventListener('input', function(ev){
+    if (ev.target && ev.target.classList && ev.target.classList.contains('bad')) ev.target.classList.remove('bad');
+  });
+  /* إزالة الـhighlight كي يختار الولاية */
+  document.addEventListener('change', function(ev){
+    if (ev.target && ev.target.classList && ev.target.classList.contains('bad')) ev.target.classList.remove('bad');
+  });
+})();
