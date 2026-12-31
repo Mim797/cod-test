@@ -40,12 +40,12 @@ footer{margin-top:16px;color:var(--muted);font-size:12px}
   var q=new URLSearchParams(location.search), S=window.STORE||{};
   var total=q.get("total")||"", qty=q.get("qty")||"", offer=q.get("offer")||"", ref=q.get("ref")||"";
   try{ if(!total){var o=JSON.parse(sessionStorage.getItem("cod_last_order")||"{}");total=o.total||"";qty=o.qty||"";offer=o.offer||"";ref=o.ref||""} }catch(e){}
-  var f=function(n){return String(Number(n)||0).replace(/\B(?=(\d{3})+(?!\d))/g," ")};
+  var f=function(n){return String(Number(n)||0)};
   document.getElementById("box").innerHTML =
     (offer?'<div class="row"><span>العرض</span><span>'+offer+'</span></div>':'')+
     (qty?'<div class="row"><span>الكمية</span><span>'+qty+'</span></div>':'')+
     (ref?'<div class="row"><span>رقم الطلب</span><span>'+ref+'</span></div>':'')+
-    (total?'<div class="row total"><span>المجموع</span><span>'+f(total)+' دج</span></div>':'');
+    (total?'<div class="row total"><span>المجموع</span><span dir="ltr">'+f(total)+' دج</span></div>':'');
   var num=String(S.whatsapp||"").replace(/\D/g,"");
   if(/^213\d{9}$/.test(num)){
     document.getElementById("wa").href="https://wa.me/"+num+"?text="+encodeURIComponent("سلام، بغيت نأكد طلبي "+(ref?("— "+ref):"")+(total?(" — "+total+" دج"):""));
