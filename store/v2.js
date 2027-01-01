@@ -9,10 +9,12 @@ var DEF_WIL=[[1,"أدرار"],[2,"الشلف"],[3,"الأغواط"],[4,"أم ا�
 var WIL=(S.wilayas&&S.wilayas.length)?S.wilayas:DEF_WIL;
 
 /* إعدادات v2 (v2-config.js) فوق الافتراضية */
-var DEF={brandPos:"center",logo:"",hidden:[],singlePage:true,landing:["head","gallery","price","offers","bullets","desc","delivery","form","more"],align:"center",qtyStepper:true,buyAnim:"shine",stickyBar:true,marquee:["💵 الدفع عند الاستلام","🚚 التوصيل 58 ولاية"]};
-var V={}, U=window.STORE_V2||{};
+var DEF={brandPos:"center",logo:"",hidden:[],singlePage:true,landing:["head","gallery","price","offers","bullets","desc","delivery","form","more"],align:"center",qtyStepper:true,buyAnim:"shine",stickyBar:true,marqueeOn:true,marquee:["💵 الدفع عند الاستلام","🚚 التوصيل 58 ولاية"]};
+var V={}, U=window.STORE_V2||{}, UI=(S.ui&&typeof S.ui==="object")?S.ui:{};
 for(var k in DEF) V[k]=DEF[k];
 for(var k2 in U) if(Object.prototype.hasOwnProperty.call(U,k2)) V[k2]=U[k2];
+/* إعدادات data.js (تتعدّل من المنصة) فوق v2-config.js */
+for(var k3 in UI) if(Object.prototype.hasOwnProperty.call(UI,k3)) V[k3]=UI[k3];
 
 var BLOCKS=["head","gallery","price","offers","bullets","desc","delivery","form","more","trust"];
 
@@ -28,6 +30,32 @@ function visible(){
 function findP(id){var ps=visible();for(var i=0;i<ps.length;i++)if(ps[i].id===id)return ps[i];return ps[0]||null}
 function shown(k){return !(P&&P.hide&&P.hide[k])}
 function cur(){return (P&&P.currency)||"دج"}
+function ctaText(){return (P&&P.cta)||"🛒 اطلب الآن"}
+function findX(id){var a=(P&&P.blocks)||[];for(var i=0;i<a.length;i++)if(a[i]&&String(a[i].id)===String(id))return a[i];return null}
+function layoutOf(){
+  var L=(P&&Array.isArray(P.layout)&&P.layout.length)?P.layout:(V.landing||[]);
+  return L.map(String).filter(function(k){
+    if(BLOCKS.indexOf(k)>=0)return true;
+    if(k.indexOf("x:")===0){var b=findX(k.slice(2));return !!b&&b.on!==false}
+    return false;
+  });
+}
+function blockHidden(k){
+  var h=(P&&P.hide)||{};
+  if(h[k]===true)return true;
+  if(k==="desc"&&h.description)return true;
+  if(k==="gallery"&&h.images)return true;
+  return false;
+}
+function customHTML(b){
+  if(!b)return "";
+  if(b.type==="heading")return b.text?'<h2 class="sec-t">'+esc(b.text)+'</h2>':"";
+  if(b.type==="text")return b.text?'<p class="desc">'+esc(b.text)+'</p>':"";
+  if(b.type==="image")return b.url?'<img class="x-img" src="'+esc(b.url)+'" alt="'+esc(b.alt||(P?P.name:""))+'" loading="lazy" decoding="async">':"";
+  if(b.type==="bullets")return (b.items&&b.items.length)?'<ul class="blist">'+b.items.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul>':"";
+  if(b.type==="button")return b.url?'<a class="cta '+animCls()+'" href="'+esc(b.url)+'" target="_blank" rel="noopener">'+esc(b.text||"اطلب الآن")+'</a>':'<button type="button" class="cta '+animCls()+'" data-scroll="order">'+esc(b.text||"اطلب الآن")+'</button>';
+  return "";
+}
 
 /* ---------- التوصيل ---------- */
 function wcfg(code){var bw=(S.delivery||{}).byWilaya||{};var k=String(code);return bw[k]||bw[("0"+k).slice(-2)]||null}
@@ -131,7 +159,7 @@ function formHTML(){
     sizeColorHTML()+
     (V.qtyStepper?'<div class="qtyrow"><span class="lbl" style="margin:0">الكمية</span><div class="qty"><button type="button" class="qb" data-step="-1" aria-label="نقص الكمية">−</button><span class="qv" id="qval" aria-live="polite">'+st.qty+'</span><button type="button" class="qb plus" data-step="1" aria-label="زيد الكمية">+</button></div></div>':'')+
     '<div class="sum"><div class="r"><span>المنتج</span><span>'+esc(P.name)+'</span></div><div class="r"><span>الكمية</span><span id="sQty">'+st.qty+'</span></div><div class="r"><span>ثمن السلعة</span><span id="sSub"></span></div><div class="r"><span>التوصيل</span><span id="sDel"></span></div><div class="r total"><span>المجموع</span><span id="sTotal"></span></div></div>'+
-    '<button type="button" class="cta '+animCls()+'" id="submitBtn">🛒 اطلب الآن</button><p class="note">بالضغط على «اطلب الآن» تسجّل طلبك — ما تخلصش قبل ما توصلك.</p><div class="err" id="errBox" role="alert"></div></div>';
+    '<button type="button" class="cta '+animCls()+'" id="submitBtn">'+esc(ctaText())+'</button><p class="note">بالضغط على «اطلب الآن» تسجّل طلبك — ما تخلصش قبل ما توصلك.</p><div class="err" id="errBox" role="alert"></div></div>';
 }
 function moreHTML(){
   var ps=visible(); if(!ps.length)return "";
@@ -148,6 +176,7 @@ function moreHTML(){
 }
 
 function blockHTML(key){
+  if(String(key).indexOf("x:")===0)return customHTML(findX(String(key).slice(2)));
   switch(key){
     case "head":return headHTML();
     case "gallery":return galleryHTML();
@@ -188,7 +217,7 @@ function initReveal(){
 }
 
 function renderLanding(){
-  var order=(V.landing||[]).filter(function(b){return BLOCKS.indexOf(b)>=0});
+  var order=layoutOf().filter(function(b){return !blockHidden(b)});
   var land=$("#land");
   land.className="wrap al-"+alignCls(V.align);
   land.innerHTML=order.map(function(b){var h=blockHTML(b);return h?('<section class="blk blk-'+b+'" id="blk-'+b+'">'+h+'</section>'):''}).join("");
@@ -205,7 +234,7 @@ function renderSticky(){
   var old=$(".sticky"); if(old&&old.parentNode)old.parentNode.removeChild(old);
   if(!V.stickyBar)return;
   var bar=document.createElement("div"); bar.className="sticky";
-  bar.innerHTML='<div class="sticky-in"><div><b id="stickyP"></b><small>الدفع عند الاستلام</small></div><button type="button" class="cta sm '+animCls()+'" id="stickyBtn">🛒 اطلب الآن</button></div>';
+  bar.innerHTML='<div class="sticky-in"><div><b id="stickyP"></b><small>الدفع عند الاستلام</small></div><button type="button" class="cta sm '+animCls()+'" id="stickyBtn">'+esc(ctaText())+'</button></div>';
   document.body.appendChild(bar);
   paint();
 }
@@ -233,7 +262,7 @@ function phoneOk(v){
   return /^0[567]\d{8}$/.test(d)?d:null;
 }
 function err(m,sel){
-  var s=$("#submitBtn"); if(s){s.disabled=false;s.textContent="🛒 اطلب الآن"}
+  var s=$("#submitBtn"); if(s){s.disabled=false;s.textContent=ctaText()}
   st.busy=false;
   var b=$("#errBox"); if(b)b.classList.remove("show");
   var el=sel?$(sel):null;
@@ -337,6 +366,8 @@ function bind(){
     if(pk){var id=pk.getAttribute("data-pick");if(P&&id===P.id){try{window.scrollTo({top:0,behavior:"smooth"})}catch(e){window.scrollTo(0,0)}}else setProduct(id);return}
     if(t.closest("#submitBtn")){submit();return}
     if(t.closest("#newOrderBtn")){resetOrder();return}
+    var sc=t.closest("[data-scroll]");
+    if(sc){var sid=sc.getAttribute("data-scroll");var tgt=document.getElementById(sid)||$("#order");if(tgt){try{tgt.scrollIntoView({behavior:"smooth",block:"start"})}catch(e){tgt.scrollIntoView()}}return}
     if(t.closest("#stickyBtn")){var o=$("#order");if(o){try{o.scrollIntoView({behavior:"smooth",block:"start"})}catch(e){o.scrollIntoView()}}return}
   });
   document.addEventListener("input",function(ev){
@@ -367,9 +398,14 @@ function initChrome(){
     if(V.logo)b.innerHTML='<img class="blogo" src="'+esc(V.logo)+'" alt="" width="26" height="26"><span>'+esc(brand)+'</span>';
     else b.textContent=brand;
   }
-  var list=(V.marquee&&V.marquee.length)?V.marquee:["💵 الدفع عند الاستلام","🚚 التوصيل 58 ولاية"];
-  var items=list.map(function(x){return '<span class="ann-item">'+esc(x)+'</span>'}).join("");
-  var tr=$("#annTrack"); if(tr)tr.innerHTML=items+items;
+  var on=V.marqueeOn!==false;
+  var ann=document.querySelector(".announce");
+  if(ann)ann.style.display=on?"":"none";
+  if(on){
+    var list=(V.marquee&&V.marquee.length)?V.marquee:["💵 الدفع عند الاستلام","🚚 التوصيل 58 ولاية"];
+    var items=list.map(function(x){return '<span class="ann-item">'+esc(x)+'</span>'}).join("");
+    var tr=$("#annTrack"); if(tr)tr.innerHTML=items+items;
+  }
   var fb=$("#footBrand"); if(fb)fb.textContent=brand;
   var yr=$("#yr"); if(yr)yr.textContent=String(new Date().getFullYear());
 }
