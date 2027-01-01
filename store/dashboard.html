@@ -3,173 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="لوحة الطلبات: إدارة طلبات COD من تأكيد إلى إرسال لشركة التوصيل و تتبع الشحنات.">
+<meta name="description" content="لوحة الطلبات: جدول كامل (تأكيد، إلغاء، تأجيل، من أكّد، التتبع، الشركة)، KPI، فلاتر، أعمدة قابلة للتخصيص و تصدير CSV.">
+<meta name="theme-color" content="#0f766e">
 <title>لوحة الطلبات — COD</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="canonical" href="https://cod-test.pages.dev/dashboard.html">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="panel.css">
 <style>
-  :root{--panel:#fff;--ink:#0f172a;--muted:#475569;--line:#e2e8f0;--brand:#0f766e;--brand2:#14b8a6;--shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px -12px rgba(15,23,42,.18)}
-  *{box-sizing:border-box}
-  body{margin:0;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;background:#f6f8fa;color:var(--ink)}
-  .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-  .brand{display:flex;align-items:center;gap:10px}
-  .logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px}
-  h1{font-size:19px;margin:0}
-  .sub{font-size:12px;color:var(--muted)}
-  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;border-radius:10px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;white-space:nowrap}
-  .btn:hover{border-color:#cbd5e1}
-  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
-  .btn.mini{padding:6px 10px;font-size:12px;border-radius:8px}
-  .btn.ok{color:#166534;border-color:#bbf7d0;background:#f0fdf4}
-  .btn.bad{color:#991b1b;border-color:#fecaca;background:#fef2f2}
-  .btn.blue{color:#1e40af;border-color:#bfdbfe;background:#eff6ff}
-  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
-  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow)}
-  .kpi .k{font-size:12px;color:var(--muted);margin-bottom:6px}
-  .kpi .v{font-size:22px;font-weight:700;letter-spacing:-.5px}
-  .kpi .v small{font-size:12px;font-weight:500;color:var(--muted)}
-  .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-  .bar input,.bar select{font-family:inherit;font-size:13px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a}
-  .bar input{flex:1;min-width:180px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:auto}
-  table{width:100%;border-collapse:collapse;font-size:13px}
-  thead th{background:#f1f5f9;color:#334155;font-weight:600;font-size:12px;text-align:right;padding:11px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-  tbody td{padding:11px 10px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
-  tbody tr:hover{background:#f8fafc}
-  .name{font-weight:600}
-  .ph{direction:ltr;text-align:right;font-variant-numeric:tabular-nums;color:#1e293b}
-  .num{font-variant-numeric:tabular-nums}
-  .wsub{font-size:11.5px;color:var(--muted)}
-  .tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
-  .tag.new{background:#fef3c7;color:#713f12}
-  .tag.sent{background:#dbeafe;color:#1e3a8a}
-  .tag.ok{background:#dcfce7;color:#14532d}
-  .tag.bad{background:#fee2e2;color:#7f1d1d}
-  .tag.wait{background:#e2e8f0;color:#334155}
-  .track{direction:ltr;font-size:11.5px;color:#334155;font-family:ui-monospace,monospace}
-  .acts{display:flex;gap:6px;flex-wrap:wrap}
-  .empty{padding:40px;text-align:center;color:var(--muted)}
-  .toast{position:fixed;inset-inline:0;bottom:18px;display:flex;justify-content:center;pointer-events:none;z-index:50}
-  .toast div{background:#111827;color:#fff;padding:11px 18px;border-radius:12px;font-size:13px}
-  @media(max-width:760px){thead{display:none}tbody td{display:block;border:0;padding:4px 12px}tbody tr{display:block;border-bottom:1px solid var(--line);padding:10px 0}td::before{content:attr(data-l);display:inline-block;color:var(--muted);font-size:11px;min-width:70px}}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 14px 60px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px}
+.toast{position:fixed;inset-inline:0;bottom:18px;display:flex;justify-content:center;pointer-events:none;z-index:50}
+.toast div{background:#111827;color:#fff;padding:11px 18px;border-radius:12px;font-size:13px;opacity:0;transition:opacity .2s}
+.toast div.show{opacity:1}
 </style>
 </head>
 <body>
 <main class="wrap">
-  <div class="top">
-    <div class="brand">
-      <div class="logo" aria-hidden="true">COD</div>
-      <div><h1>لوحة الطلبات</h1><div class="sub" id="updated">—</div></div>
-    </div>
-    <div class="bar" style="margin:0">
-      <a class="btn" href="app.html?p=orders" style="text-decoration:none">المنصة الموحّدة</a>
-      <button class="btn" onclick="load(true)">تحديث</button>
-      <button class="btn primary" onclick="pushAll()">إرسال الطلبات الجديدة</button>
-    </div>
+  <div class="hd">
+    <div class="brand"><div class="logo" aria-hidden="true">COD</div><div class="sub">BHB — بهبة</div></div>
+    <a class="btn" href="app.html?p=orders">المنصة الموحّدة</a>
   </div>
-  <section class="kpis" id="kpis" aria-label="إحصائيات"></section>
-  <div class="bar">
-    <label for="q" class="sub">بحث</label>
-    <input id="q" placeholder="بحث بالاسم، الهاتف، البلدية…" oninput="render()">
-    <label for="f" class="sub">الحالة</label>
-    <select id="f" onchange="render()">
-      <option value="">كل الحالات</option>
-      <option value="جديد">جديد</option>
-      <option value="أُرسل">أُرسل</option>
-      <option value="مؤكد">مؤكد</option>
-      <option value="ملغى">ملغى</option>
-    </select>
-  </div>
-  <div class="card">
-    <table>
-      <thead><tr><th>#</th><th>التاريخ</th><th>الاسم</th><th>الهاتف</th><th>الولاية / البلدية</th><th>الكمية</th><th>المجموع</th><th>الحالة</th><th>التتبع</th><th>إجراءات</th></tr></thead>
-      <tbody id="rows"><tr><td colspan="10" class="empty">جاري التحميل…</td></tr></tbody>
-    </table>
-  </div>
+  <div id="pn-root"></div>
 </main>
 <div class="toast" role="status" aria-live="polite"><div id="t"></div></div>
 <script src="data.js"></script>
+<script src="panel.js"></script>
 <script>
-const COD=window.COD;
-const num=COD.num, wlabel=COD.wilayaLabel, cls=COD.statusCls, jsonp=COD.jsonp;
-let DATA = [];
-function toast(msg){ document.getElementById("t").textContent = msg; }
-async function load(spin){
-  if(spin) toast("جاري التحديث…");
-  try{
-    DATA = await COD.loadOrders();
-    document.getElementById("updated").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-DZ");
-    kpis(); render();
-  }catch(e){
-    document.getElementById("rows").innerHTML = '<tr><td colspan="10" class="empty">تعذّر التحميل: '+e.message+'</td></tr>';
-  }
-}
-function kpis(){
-  const c = s => DATA.filter(r=>r.status===s).length;
-  const tot = DATA.filter(r=>r.status!=="ملغى").reduce((a,r)=>a+(Number(r.total)||0),0);
-  document.getElementById("kpis").innerHTML =
-    '<div class="kpi"><div class="k">كل الطلبات</div><div class="v">'+DATA.length+'</div></div>'+
-    '<div class="kpi"><div class="k">جديد</div><div class="v" style="color:#92400e">'+c("جديد")+'</div></div>'+
-    '<div class="kpi"><div class="k">أُرسل للشركة</div><div class="v" style="color:#1e40af">'+c("أُرسل")+'</div></div>'+
-    '<div class="kpi"><div class="k">مؤكد</div><div class="v" style="color:#166534">'+c("مؤكد")+'</div></div>'+
-    '<div class="kpi"><div class="k">ملغى</div><div class="v" style="color:#991b1b">'+c("ملغى")+'</div></div>'+
-    '<div class="kpi"><div class="k">المجموع</div><div class="v">'+num(tot)+' <small>دج</small></div></div>';
-}
-function render(){
-  const q = (document.getElementById("q").value||"").trim().toLowerCase();
-  const f = document.getElementById("f").value;
-  const rows = DATA.filter(r=>{
-    const okF = !f || r.status===f;
-    const okQ = !q || [r.name,r.phone,r.commune,r.product,r.tracking,wlabel(r.wilaya)].join(" ").toLowerCase().includes(q);
-    return okF && okQ;
-  });
-  if(!rows.length){ document.getElementById("rows").innerHTML='<tr><td colspan="10" class="empty">ما كاينش نتائج</td></tr>'; return; }
-  document.getElementById("rows").innerHTML = rows.map(r=>
-    '<tr>'+
-    '<td data-l="#">'+(r.row||"")+'</td>'+
-    '<td data-l="التاريخ" class="sub">'+(r.date||'')+'</td>'+
-    '<td data-l="الاسم" class="name">'+(r.name||'')+'</td>'+
-    '<td data-l="الهاتف" class="ph">'+(r.phone||'')+'</td>'+
-    '<td data-l="الولاية"><div>'+wlabel(r.wilaya)+'</div><div class="wsub">'+(r.commune||'')+'</div></td>'+
-    '<td data-l="الكمية" class="num">'+(r.qty||'')+'</td>'+
-    '<td data-l="المجموع" class="num">'+num(r.total)+'</td>'+
-    '<td data-l="الحالة"><span class="tag '+cls(r.status)+'">'+(r.status||'—')+'</span></td>'+
-    '<td data-l="التتبع">'+(r.tracking?'<span class="track">'+r.tracking+'</span>':'—')+'</td>'+
-    '<td data-l="إجراءات"><div class="acts">'+
-      '<button class="btn mini ok" onclick="setStatus('+r.row+',\'مؤكد\')">تأكيد</button>'+
-      '<button class="btn mini blue" onclick="sendOne('+r.row+')">إرسال</button>'+
-      (r.tracking?'<button class="btn mini" onclick="bord('+r.row+')">بورديرو</button>':'')+
-      '<button class="btn mini bad" onclick="cancelOne('+r.row+')">إلغاء</button>'+
-    '</div></td></tr>').join("");
-}
-async function setStatus(row,v){ toast("جاري تحديث الحالة…"); await jsonp({setstatus:row,v:v}); await load(); }
-async function sendOne(row){
-  toast("جاري الإرسال…");
-  const d = await jsonp({pushone:row});
-  if(d&&d.ok) toast("تبعث " + (d.tracking||"")); else toast("فشل: " + ((d&&d.error)||"خطأ"));
-  await load();
-}
-async function cancelOne(row){
-  if(!confirm("تلغي الطلب تاع السطر "+row+"؟")) return;
-  toast("جاري الإلغاء…");
-  const d = await jsonp({cancelone:row});
-  if(d&&d.ok) toast("تلغى"); else toast("فشل: "+((d&&d.error)||"خطأ"));
-  await load();
-}
-function bord(row){
-  const r = DATA.find(x=>x.row===row); if(!r||!r.resp) return toast("ما لقيتش البورديرو");
-  const m = String(r.resp).match(/https:\\?\/\\?\/guepex\.app[^"\\]+/);
-  if(m) window.open(m[0].replace(/\\\//g,"/"),"_blank"); else toast("ما لقيتش الرابط");
-}
-async function pushAll(){
-  toast("جاري الإرسال…");
-  const d = await jsonp({push:1});
-  if(d) toast("تبعث: "+(d.sent||0)+" · فشل: "+(d.failed||0));
-  await load();
-}
-load();
+(function(){
+  var tm;
+  function toast(m){ var el=document.getElementById("t"); el.textContent=m; el.classList.add("show"); clearTimeout(tm); tm=setTimeout(function(){ el.classList.remove("show"); },2600); }
+  window.PANEL.mount(document.getElementById("pn-root"), { view:"orders", toast: toast });
+})();
 </script>
 </body>
 </html>
