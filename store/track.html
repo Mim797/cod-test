@@ -40,6 +40,9 @@ tbody td{padding:10px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
 .tag.ok{background:#dcfce7;color:#14532d}.tag.bad{background:#fee2e2;color:#7f1d1d}
 .tag.wait{background:#e2e8f0;color:#334155}
 .empty{padding:36px;text-align:center;color:var(--muted)}
+.btn[disabled]{opacity:.6;cursor:default}
+.sk{display:inline-block;height:11px;border-radius:6px;background:linear-gradient(90deg,#eef2f7 25%,#e2e8f0 37%,#eef2f7 63%);background-size:400% 100%;animation:sk 1.2s ease infinite;vertical-align:middle}
+@keyframes sk{0%{background-position:100% 0}100%{background-position:-100% 0}}
 @media(max-width:760px){thead{display:none}tbody td{display:block;border:0;padding:4px 12px}tbody tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}td::before{content:attr(data-l);display:inline-block;color:var(--muted);font-size:11px;min-width:80px}}
 </style>
 </head>
@@ -47,7 +50,7 @@ tbody td{padding:10px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
 <main class="wrap">
   <div class="top">
     <div><h1>متابعة الطلبات</h1><div class="sub" id="upd">—</div></div>
-    <div style="display:flex;gap:8px"><a class="btn" href="app.html?p=orders">لوحة الطلبات</a><button class="btn primary" onclick="load(true)">تحديث</button></div>
+    <div style="display:flex;gap:8px"><a class="btn" href="app.html?p=orders">لوحة الطلبات</a><button class="btn primary" id="refreshBtn">تحديث</button></div>
   </div>
   <div class="tabs" id="tabs">
     <button class="tab" data-range="today">اليوم</button>
@@ -76,14 +79,59 @@ tbody td{padding:10px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
 <script src="data.js"></script>
 <script>
 const COD=window.COD;
-const num=COD.num, wlabel=COD.wilayaLabel, cls=COD.statusCls, jsonp=COD.jsonp;
-let DATA=[], RANGE="all";
-async function load(spin){
-  try{
-    DATA=await COD.loadOrders();
-    document.getElementById("upd").textContent="آخر تحديث: "+new Date().toLocaleTimeString("ar-DZ");
-    kpis();render();
-  }catch(e){document.getElementById("rows").innerHTML='<tr><td colspan="9" class="empty">تعذّر التحميل: '+e.message+'</td></tr>'}
+const num=COD.num, wlabel=COD.wilayaLabel, cls=COD.statusCls;
+const CACHE_KEY="cod_track_cache_v1";
+let DATA=[], RANGE="all", UPD=0, FROM_CACHE=false, BUSY=false, FAILED=false;
+function readCache(){
+  try{ const s=localStorage.getItem(CACHE_KEY); if(!s) return null;
+    const o=JSON.parse(s); if(o && Array.isArray(o.rows)) return o;
+  }catch(e){}
+  return null;
+}
+function writeCache(rows){
+  try{ localStorage.setItem(CACHE_KEY, JSON.stringify({t:Date.now(), rows:rows})); }catch(e){}
+}
+function clock(ts){ try{ return new Date(ts).toLocaleTimeString("ar-DZ"); }catch(e){ return ""; } }
+function meta(){
+  const el=document.getElementById("upd");
+  if(!UPD){ el.textContent = BUSY ? "جاري التحميل…" : "—"; return; }
+  el.textContent = "آخر تحديث: " + clock(UPD) + (FROM_CACHE ? " · محفوظ" : "") +
+    (FAILED ? " · تعذّر التحديث" : "") + (BUSY ? " · جاري التحديث…" : "");
+}
+function skeleton(){
+  document.getElementById("kpis").innerHTML = Array(6).fill(
+    '<div class="kpi"><div class="k sk" style="width:45%"></div><div class="v"><span class="sk" style="width:65%"></span></div></div>'
+  ).join("");
+  let h="";
+  for(let i=0;i<6;i++){
+    h += '<tr>' + Array(9).fill('<td data-l="···"><span class="sk" style="width:70%"></span></td>').join("") + '</tr>';
+  }
+  document.getElementById("rows").innerHTML = h;
+}
+function paintAll(){ meta(); kpis(); render(); }
+function load(manual){
+  if(BUSY) return;
+  BUSY=true; FAILED=false;
+  const btn=document.getElementById("refreshBtn");
+  if(btn){ btn.disabled=true; if(manual) btn.textContent="جاري التحديث…"; }
+  meta();
+  const t0=(window.performance && performance.now) ? performance.now() : Date.now();
+  COD.loadOrders().then(function(rows){
+    const ms=Math.round(((window.performance && performance.now) ? performance.now() : Date.now())-t0);
+    DATA=rows; UPD=Date.now(); FROM_CACHE=false; BUSY=false;
+    if(btn){ btn.disabled=false; btn.textContent="تحديث"; }
+    writeCache(rows);
+    paintAll();
+    console.info("[track] refreshed in "+ms+"ms · "+rows.length+" rows");
+  }).catch(function(e){
+    BUSY=false;
+    if(btn){ btn.disabled=false; btn.textContent="تحديث"; }
+    if(DATA.length){ FAILED=true; meta(); return; }
+    UPD=0;
+    document.getElementById("kpis").innerHTML="";
+    document.getElementById("rows").innerHTML='<tr><td colspan="9" class="empty">تعذّر التحميل: '+String((e&&e.message)||"خطأ")+'</td></tr>';
+    meta();
+  });
 }
 function inRange(r){
   if(RANGE==="all")return true;
@@ -132,7 +180,13 @@ document.getElementById("tabs").addEventListener("click",e=>{
   document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));
   RANGE=b.getAttribute("data-range"); kpis(); render();
 });
-load();
+document.getElementById("refreshBtn").addEventListener("click",function(){ load(true); });
+(function init(){
+  const c=readCache();
+  if(c && c.rows.length){ DATA=c.rows; UPD=c.t; FROM_CACHE=true; paintAll(); }
+  else { skeleton(); meta(); }
+  load();
+})();
 </script>
 </body>
 </html>
