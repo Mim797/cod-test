@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="منصة COD — لوحة الطلبات: تأكيد، إلغاء، تأجيل، فلترة، أعمدة قابلة للتخصيص، تصدير CSV، متابعة، مخزون، توصيل و مالية.">
+<meta name="description" content="منصة COD — لوحة الطلبات: تأكيد، إلغاء، تأجيل، فلترة، أعمدة قابلة للتخصيص، تصدير CSV، متابعة، منتجات، مخزون، توصيل و مالية.">
 <meta name="theme-color" content="#0f766e">
 <title>منصة COD — لوحة التحكم</title>
 <link rel="canonical" href="https://cod-test.pages.dev/app.html">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="products.css">
 <style>
 body{height:100vh;display:flex;overflow:hidden}
 aside{width:220px;background:#0f172a;color:#e2e8f0;display:flex;flex-direction:column;padding:14px 10px;flex:none}
@@ -46,6 +47,7 @@ code{background:#eef2f7;padding:1px 5px;border-radius:5px;font-size:12px}
   <nav class="nav" id="nav" aria-label="أقسام المنصة">
     <a data-s="orders" class="on">🏠 لوحة الطلبات</a>
     <a data-s="track">🚚 متابعة الطلبات</a>
+    <a data-s="products">🛍️ المنتجات</a>
     <a data-s="stock">📦 المخزون</a>
     <a data-s="delivery">💰 أسعار التوصيل</a>
     <a data-s="finance">📊 المالية</a>
@@ -58,6 +60,7 @@ code{background:#eef2f7;padding:1px 5px;border-radius:5px;font-size:12px}
 <div class="toast" role="status" aria-live="polite"><div id="t"></div></div>
 <script src="data.js"></script>
 <script src="panel.js"></script>
+<script src="products.js"></script>
 <script>
 (function(){
 "use strict";
@@ -190,7 +193,7 @@ function sideMeta(){
 }
 function show(section){
   var map = { "dashboard.html": "orders", "track.html": "track", "stock.html": "stock", "delivery.html": "delivery", "finance.html": "finance",
-    "orders": "orders", "track": "track", "stock": "stock", "delivery": "delivery", "finance": "finance" };
+    "orders": "orders", "track": "track", "products": "products", "stock": "stock", "delivery": "delivery", "finance": "finance" };
   section = map[section] || "orders";
   state.section = section;
   var v = document.getElementById("view");
@@ -198,6 +201,9 @@ function show(section){
   if (section === "orders" || section === "track") {
     v.innerHTML = '<div id="pn-root"></div>';
     P.mount(document.getElementById("pn-root"), { view: section, toast: toast });
+  } else if (section === "products") {
+    v.innerHTML = '<div id="pr-root"></div>';
+    window.PRODUCTS.mount(document.getElementById("pr-root"), { toast: toast });
   } else if (section === "stock") {
     v.innerHTML = stockHTML(); paintStock();
     var sb = document.getElementById("s-refresh"); if (sb) sb.onclick = function(){ P.load(true); };
