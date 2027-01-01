@@ -6,6 +6,13 @@
 <title>المتجر — الدفع عند الاستلام</title>
 <meta name="description" content="اطلب الآن و الدفع عند الاستلام — توصيل لـ58 ولاية.">
 <meta name="theme-color" content="#0e9f6e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="بهبة">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;800&display=swap" rel="stylesheet">
@@ -20,7 +27,8 @@ h1,h2,h3,p{margin:0}
 .wrap{max-width:640px;margin:0 auto;padding:0 16px 120px}
 .top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
 .top-in{max-width:640px;margin:0 auto;padding:10px 16px;display:flex;justify-content:space-between;align-items:center}
-.brand{font-weight:800;font-size:17px}
+.brand{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:17px}
+.blogo{width:30px;height:30px;flex:none;display:block;object-fit:contain}
 .flag{font-size:12px;font-weight:700;color:var(--c);background:var(--soft);border:1px solid #cdeee0;border-radius:999px;padding:4px 10px}
 .grid{display:grid;gap:14px;margin-top:16px}
 .card{background:#fff;border-radius:22px;padding:16px;box-shadow:0 18px 40px -28px rgba(6,48,31,.5)}
@@ -93,7 +101,7 @@ body.lb-open{overflow:hidden}
 </style>
 </head>
 <body>
-<header class="top"><div class="top-in"><a class="brand" href="./" id="brand">المتجر</a><span class="flag">الدفع عند الاستلام</span></div></header>
+<header class="top"><div class="top-in"><a class="brand" href="./" id="brand"><img class="blogo" src="logo-bhb.png" alt="BHB Store" width="30" height="30"><span id="brandTxt">المتجر</span></a><span class="flag">الدفع عند الاستلام</span></div></header>
 <main class="wrap" id="app"><p style="padding:30px;text-align:center">جاري التحميل…</p></main>
 <script src="data.js"></script>
 <script>
@@ -203,9 +211,10 @@ function productView(){
  });
 }
 var id=new URLSearchParams(location.search).get("id");
-if(id){P=findP(id);productView()}else{ $("#brand")&&($("#brand").textContent=S.brand||"المتجر"); listView(); }
+if(id){P=findP(id);productView()}else{ $("#brandTxt")&&($("#brandTxt").textContent=S.brand||"المتجر"); listView(); }
 loadCommunes();
 })();
 </script>
+<script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
 </body>
 </html>
