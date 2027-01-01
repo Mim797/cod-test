@@ -28,7 +28,8 @@
     updatedTs: 0, cached: false, failed: false, lastLoadAt: 0,
     q: "", status: "", wilaya: "", from: "", to: "", range: "all",
     sortK: "row", sortDir: "desc", page: 1, size: 25,
-    vis: {}, trash: [], log: {}, openCols: false, openTrash: false
+    vis: {}, trash: [], log: {}, openCols: false, openTrash: false,
+    openFilters: false, openCards: {}
   };
   var subs = [];
   function notify() { for (var i = 0; i < subs.length; i++) { try { subs[i](); } catch (e) {} } }
@@ -350,21 +351,24 @@
       '<div class="pn-chips" id="pn-chips" role="group" aria-label="تصفية بالحالة"></div>' +
       '<div class="pn-bar" role="search">' +
         '<label class="sr" for="pn-q">بحث</label><input id="pn-q" type="search" placeholder="بحث: اسم، هاتف، بلدية، منتوج، تتبع…" value="' + esc(st.q) + '">' +
-        '<label class="sr" for="pn-st">الحالة</label><select id="pn-st">' + ss + '</select>' +
-        '<label class="sr" for="pn-w">الولاية</label><select id="pn-w">' + ws + '</select>' +
-        '<label class="sr" for="pn-from">من تاريخ</label><input id="pn-from" type="date" aria-label="من تاريخ">' +
-        '<label class="sr" for="pn-to">إلى تاريخ</label><input id="pn-to" type="date" aria-label="إلى تاريخ">' +
-        '<button type="button" class="btn" data-b="reset">إعادة ضبط</button>' +
-        '<button type="button" class="btn" data-b="csv">تصدير CSV</button>' +
-        '<button type="button" class="btn" data-b="cols">⚙️ الأعمدة</button>' +
-        '<button type="button" class="btn" data-b="trash">🗑️ المحذوفات <span id="pn-tcnt">0</span></button>' +
+        '<button type="button" class="btn pn-ftog" data-b="filters" id="pn-ftog" aria-expanded="false" aria-controls="pn-filters">⚙️ فلاتر<span id="pn-fcnt"></span></button>' +
+        '<div class="pn-filters" id="pn-filters">' +
+          '<label class="sr" for="pn-st">الحالة</label><select id="pn-st">' + ss + '</select>' +
+          '<label class="sr" for="pn-w">الولاية</label><select id="pn-w">' + ws + '</select>' +
+          '<label class="sr" for="pn-from">من تاريخ</label><input id="pn-from" type="date" aria-label="من تاريخ">' +
+          '<label class="sr" for="pn-to">إلى تاريخ</label><input id="pn-to" type="date" aria-label="إلى تاريخ">' +
+          '<button type="button" class="btn" data-b="reset">إعادة ضبط</button>' +
+          '<button type="button" class="btn" data-b="csv">تصدير CSV</button>' +
+          '<button type="button" class="btn" data-b="cols">⚙️ الأعمدة</button>' +
+          '<button type="button" class="btn" data-b="trash">🗑️ المحذوفات <span id="pn-tcnt">0</span></button>' +
+        '</div>' +
       '</div>' +
       '<div class="pn-box" id="pn-cols" hidden></div>' +
       '<div class="pn-box" id="pn-trash" hidden></div>' +
-      '<div class="card"><div class="tblwrap"><table id="pn-tbl">' +
+      '<div class="card"><div class="tblwrap pn-tw"><table id="pn-tbl">' +
         '<thead><tr id="pn-head"></tr></thead>' +
         '<tbody id="pn-rows"></tbody>' +
-      '</table></div></div>' +
+      '</table></div><div class="pn-cards" id="pn-cards"></div></div>' +
       '<div class="pn-foot">' +
         '<div class="sub" id="pn-info" aria-live="polite"></div>' +
         '<div class="pn-pg">' +
@@ -387,6 +391,8 @@
   }
 
   function paintKpis() {
+    var fc = el("pn-fcnt");
+    if (fc) { var nf = (st.status ? 1 : 0) + (st.wilaya ? 1 : 0) + ((st.from || st.to) ? 1 : 0); fc.textContent = nf ? " (" + nf + ")" : ""; }
     var box = el("pn-kpis"); if (!box) return;
     var B = bounds(), rows = baseRows();
     var defs = [["all", "الكل"], ["today", "اليوم"], ["yesterday", "أمس"], ["week", "الأسبوع"], ["month", "الشهر"]];
@@ -410,6 +416,32 @@
     }
   }
 
+  /* ───────── كروت الهاتف (تحت 720px) — بدل جدول 23 عمود ───────── */
+  function cardHTML(r) {
+    var open = !!st.openCards[String(r.row)];
+    var meta = [];
+    if (r.product) meta.push(["المنتوج", r.product]);
+    if (toNum(r.qty) !== null) meta.push(["الكمية", num(r.qty)]);
+    if (r._price !== null) meta.push(["ثمن المنتوج", num(r._price) + " دج"]);
+    if (r._del !== null) meta.push(["التوصيل", num(r._del) + " دج"]);
+    if (r._dtype) meta.push(["نوع التوصيل", r._dtype === "office" ? "مكتب" : "للدار"]);
+    if (r.commune) meta.push(["البلدية", r.commune]);
+    if (r.address || r.notes) meta.push(["العنوان", r.address || r.notes]);
+    if (r.tracking) meta.push(["رقم التتبع", r.tracking]);
+    var cn = carrierName(r.carrier); if (cn) meta.push(["الشركة", cn]);
+    if (r._resp && r._resp.text) meta.push(["رد الشركة", r._resp.text]);
+    if (r._by) meta.push(["من أكّد", r._by + (r._at ? " · " + r._at : "")]);
+    return '<article class="oc' + (open ? " open" : "") + '" data-card="' + esc(r.row) + '">' +
+      '<div class="oc-head"><span class="oc-name">' + esc(r.name || "—") + '</span><span class="tag ' + stCls(r.status) + '">' + esc(r.status || "—") + '</span></div>' +
+      '<div class="oc-mid"><span class="ph">' + esc(r.phone || "—") + '</span><span class="oc-sep">·</span><span>' + esc(wlabel(r.wilaya) || "—") + '</span></div>' +
+      '<div class="oc-foot"><b class="oc-total">' + num(r.total) + ' <small>دج</small></b><span class="sub oc-date">' + esc(r.date || "") + '</span>' + actionsCell(r) + '</div>' +
+      (open ? '<div class="oc-more">' + meta.map(function (x) {
+        var ltr = (x[0] === "رقم التتبع" || x[0] === "رد الشركة");
+        return '<div class="oc-r"><span>' + esc(x[0]) + '</span><b' + (ltr ? ' class="track"' : '') + '>' + esc(x[1]) + '</b></div>';
+      }).join("") + '<button type="button" class="btn mini" data-menu="' + esc(r.row) + '" aria-haspopup="menu" aria-expanded="false">إجراءات الطلب ▼</button></div>' : '') +
+    '</article>';
+  }
+
   function skeletonRows(ncols) {
     var cells = ""; for (var i = 0; i < Math.min(ncols, 10); i++) cells += '<td><span class="sk"></span></td>';
     var out = ""; for (var j = 0; j < 6; j++) out += "<tr>" + cells + "</tr>";
@@ -431,11 +463,13 @@
 
     if (!st.loaded) {
       body.innerHTML = skeletonRows(cols.length);
+      var cs0 = el("pn-cards"); if (cs0) cs0.innerHTML = '<div class="oc skc"><span class="sk"></span><span class="sk"></span></div><div class="oc skc"><span class="sk"></span><span class="sk"></span></div><div class="oc skc"><span class="sk"></span><span class="sk"></span></div>';
       setFoot("", 0, 1);
       return;
     }
     if (st.failed && !st.rows.length) {
       body.innerHTML = '<tr><td colspan="' + cols.length + '" class="empty">تعذّر التحميل — تحقق من الاتصال و اضغط «تحديث»</td></tr>';
+      var cs1 = el("pn-cards"); if (cs1) cs1.innerHTML = '<div class="empty">تعذّر التحميل — تحقق من الاتصال و اضغط «تحديث»</div>';
       setFoot("", 0, 1);
       return;
     }
@@ -459,6 +493,8 @@
         return h + "</tr>";
       }).join("");
     }
+    var cards = el("pn-cards");
+    if (cards) cards.innerHTML = view.length ? view.map(cardHTML).join("") : '<div class="empty">ما كاينش نتائج</div>';
     var info = total ? ("عرض " + (start + 1) + "–" + Math.min(start + st.size, total) + " من " + total) : "0 طلب";
     setFoot(info, total, pc);
     var sz = el("pn-size"); if (sz) sz.value = String(st.size);
@@ -584,6 +620,12 @@
       syncInputs(); paintKpis(); paintTable(); return;
     }
     if (b === "csv") { exportCsv(); return; }
+    if (b === "filters") {
+      st.openFilters = !st.openFilters;
+      var fp = el("pn-filters"); if (fp) fp.classList.toggle("on", st.openFilters);
+      var ft = el("pn-ftog"); if (ft) ft.setAttribute("aria-expanded", st.openFilters ? "true" : "false");
+      return;
+    }
     if (b === "cols") { st.openCols = !st.openCols; if (st.openCols) st.openTrash = false; paintCols(); paintTrash(); return; }
     if (b === "cols-close") { st.openCols = false; paintCols(); return; }
     if (b === "cols-reset") { st.vis = {}; lsSet(visKey(), {}); paintCols(); paintTable(); return; }
@@ -652,6 +694,12 @@
       if (n) { var s = n.getAttribute("data-chip"); st.status = st.status === s ? "" : s; st.page = 1; syncInputs(); paintKpis(); paintTable(); return; }
       n = t.closest ? t.closest("[data-menu]") : null;
       if (n) { ev.preventDefault(); openMenu(n); return; }
+      n = t.closest ? t.closest("[data-card]") : null;
+      if (n) {
+        var cr = n.getAttribute("data-card");
+        if (st.openCards[cr]) delete st.openCards[cr]; else st.openCards[cr] = true;
+        paintTable(); return;
+      }
       n = t.closest ? t.closest("[data-act]") : null;
       if (n) { doAction(n.getAttribute("data-act"), n.getAttribute("data-row"), n); return; }
       n = t.closest ? t.closest("[data-b]") : null;
@@ -688,6 +736,7 @@
     st.log = lsGet(K.log, {}) || {};
     if (!Array.isArray(st.trash)) st.trash = [];
     st.openCols = false; st.openTrash = false;
+    st.openFilters = false; st.openCards = {};
     st.page = 1;
     root.innerHTML = shellHTML();
     syncInputs();
