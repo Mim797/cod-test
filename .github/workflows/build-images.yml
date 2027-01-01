@@ -38,15 +38,23 @@ jobs:
               'apple-touch-icon.png': 'ab994c0251503d56234c50e7fe22111741266cf9',
           }
 
-          for name in ['logo-bhb.png', 'icon-192.png', 'icon-maskable-512.png', 'apple-touch-icon.png']:
+          srcs = {
+              'logo-bhb.png': 'logo-bhb',
+              'icon-192.png': 'icon-192.png',
+              'icon-maskable-512.png': 'icon-maskable-512.png',
+              'apple-touch-icon.png': 'apple-touch-icon.png',
+          }
+
+          for name, base in srcs.items():
               parts = []
               i = 0
               while True:
-                  p = '.tmp-img/%s.%d' % (name, i)
+                  p = '.tmp-img/%s.%d' % (base, i)
                   if not os.path.exists(p):
                       break
                   parts.append(expand(open(p, encoding='utf-8').read()))
                   i += 1
+              assert i > 0, 'no chunks for ' + name
               b64 = ''.join(parts)
               data = base64.b64decode(b64)
               got = blobsha(data)
