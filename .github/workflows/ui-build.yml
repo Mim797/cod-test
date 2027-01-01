@@ -1,0 +1,26 @@
+name: ui-build
+on:
+  push:
+    paths:
+      - '.github/workflows/ui-build.yml'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch base products.js
+        run: curl -fsSL "https://raw.githubusercontent.com/Mim797/cod-test/cb06e2ce194cf55336db2da9fd86b5a1cbe7b937/store/products.js" -o .ghui/base.js
+      - name: assemble products.js
+        run: python3 .ghui/apply.py .ghui/base.js .ghui/render.js .ghui/drawer.js .ghui/settings.js store/products.js
+      - name: syntax check
+        run: node --check store/products.js
+      - name: commit
+        run: |
+          git config user.name "bhb-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add store/products.js
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "ui: redesign products + settings sections (JS)"
+          git push
