@@ -253,7 +253,7 @@
       '<td class="pr-cell"><span class="num">' + offs.length + "</span><div>" + sw("offers", i, !hide.offers, "العروض") + "</div><small>" + esc(offersTxt) + "</small></td>" +
       '<td class="pr-cell">' + sw("description", i, !hide.description, "الوصف") + "<div>" + sw("bullets", i, !hide.bullets, "النقاط") + '</div><small>نقاط: ' + (p.bullets || []).length + "</small></td>" +
       '<td class="pr-cell">' + sw("sizes", i, !hide.sizes, "المقاسات") + "<small>" + esc((p.sizes || []).join("، ") || "—") + "</small><div>" + sw("colors", i, !hide.colors, "الألوان") + "</div><small>" + esc((p.colors || []).join("، ") || "—") + "</small></td>" +
-      '<td class="num">' + (p.stock === undefined ? "—" : num(stock)) + "</td>" +
+      '<td class="num">' + (p.stock === undefined ? "—" : num(p.stock)) + (p.minStock !== undefined ? '<div class="sub">أدنى: ' + num(p.minStock) + "</div>" : "") + "</td>" +
       '<td class="num">' + (p.cost === undefined ? "—" : num(p.cost)) + "</td>" +
       '<td><button type="button" class="sw' + (active ? " on" : "") + '" data-tg="__active" data-i="' + i + '" aria-pressed="' + (active ? "true" : "false") + '">' + (active ? "يبان" : "مخفي") + "</button></td>" +
       '<td><div class="pr-acts"><button type="button" class="btn mini" data-edit="' + i + '">تعديل</button><button type="button" class="btn mini" data-dup="' + i + '">نسخ</button><button type="button" class="btn mini bad" data-del="' + i + '">حذف</button></div></td>' +
