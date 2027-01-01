@@ -1,0 +1,45 @@
+name: fix-app-html
+on:
+  push:
+    paths:
+      - .github/workflows/fix-app-html.yml
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch app.html
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          orig = subprocess.check_output(["git", "cat-file", "blob", "5a3ad32f22d3392c922bdaa3b1ab5d077da71046"])
+          s = orig.decode("utf-8")
+          old_icon = '<link rel="icon" href="data:,">\n'
+          assert old_icon in s, 'icon marker missing'
+          s = s.replace(old_icon, '<link rel="icon" type="image/png" href="icon-192.png">\n<link rel="manifest" href="manifest.json">\n<link rel="apple-touch-icon" href="apple-touch-icon.png">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="بهبة">\n', 1)
+          old_css = '.aside-brand{font-weight:800;font-size:17px;padding:6px 8px 14px}'
+          assert old_css in s, 'css marker missing'
+          s = s.replace(old_css, '.aside-brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;padding:6px 8px 14px}\n.aside-brand img{width:30px;height:30px;flex:none;background:#fff;border-radius:8px;padding:3px;box-sizing:border-box}', 1)
+          old_m = '  .aside-brand{padding:0 6px;font-size:14px;white-space:nowrap}'
+          assert old_m in s, 'media marker missing'
+          s = s.replace(old_m, old_m + '\n  .aside-brand img{width:24px;height:24px}', 1)
+          old_div = '  <div class="aside-brand">\U0001F4E6 COD — لوحة التحكم</div>'
+          assert old_div in s, 'brand div missing'
+          s = s.replace(old_div, '  <div class="aside-brand"><img src="logo-bhb.png" alt="BHB Store" width="30" height="30"><span>\U0001F4E6 COD — لوحة التحكم</span></div>', 1)
+          assert s.count('</body>') == 1, 'body end count'
+          s = s.replace('</body>', '<script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>\n</body>', 1)
+          with open("store/app.html", "w", encoding="utf-8") as f:
+              f.write(s)
+          print("written", len(s.encode("utf-8")))
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add store/app.html
+          git commit -m "store: app.html with logo in sidebar + PWA" || echo "no changes"
+          git push
