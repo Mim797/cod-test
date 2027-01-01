@@ -30,7 +30,7 @@
 .pr-tbl .c-offers{width:150px}
 .pr-tbl .c-stock{width:78px}
 .pr-tbl .c-state{width:88px}
-.pr-tbl .c-act{width:50px;text-align:center}
+.pr-tbl .c-act{width:58px;text-align:center}
 .pr-tbl .c-act .acts-btn{margin:0 auto}
 .pr-tbl td.c-offers small,.pr-tbl td.c-price small{display:block;font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
 .pr-tbl td.c-offers small{margin-top:1px;font-size:10.5px;letter-spacing:0}
@@ -200,7 +200,7 @@
   .pr-tbl .c-img{width:46px}
   .pr-tbl .c-price{width:68px}
   .pr-tbl .c-state{width:64px}
-  .pr-tbl .c-act{width:42px}
+  .pr-tbl .c-act{width:48px}
   .pr-tbl th,.pr-tbl td{padding:0 6px}
   .pr-tbl td{height:58px}
   .pr-tbl th{font-size:10.5px}
