@@ -6,6 +6,20 @@ window.STORE = {
 
   delivery: { home: 600, office: 450, freeFrom: 0, byWilaya: {} },
 
+  /* إعدادات واجهة المتجر v2 — تتعدّل من المنصة (المنتجات ← سطور الصفحة + إعدادات الواجهة) */
+  ui: {
+    brandPos: "center",
+    logo: "logo-bhb.png",
+    marqueeOn: true,
+    marquee: ["💵 الدفع عند الاستلام", "🚚 التوصيل 58 ولاية", "✅ ما تخلصش قبل ما توصلك"],
+    align: "center",
+    qtyStepper: true,
+    buyAnim: "shine",
+    stickyBar: true,
+    singlePage: true,
+    landing: ["head", "gallery", "price", "offers", "bullets", "desc", "delivery", "form", "more"]
+  },
+
   /* 58 ولاية: [الرقم, الاسم] — تستعملها كل الصفحات (المتجر، اللوحة، المتابعة، التوصيل) */
   wilayas: [
     [1,"أدرار"],[2,"الشلف"],[3,"الأغواط"],[4,"أم البواقي"],[5,"باتنة"],[6,"بجاية"],[7,"بسكرة"],[8,"بشار"],
