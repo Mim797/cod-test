@@ -25,6 +25,6 @@ jobs:
           git config user.name "pally-bot"
           git config user.email "pally@users.noreply.github.com"
           git add store/products.js store/products.css store/sw.js store/index.html
-          git rm -r -q --ignore-unmatch .ghui .github/workflows/ui-patch.yml .github/workflows/build-images.yml
+          git rm -rf -q --ignore-unmatch .ghui .github/workflows/ui-patch.yml .github/workflows/build-images.yml
           git commit -m "admin: page type per product (landing/product/both) + product links + fix table overflow + sw v3"
           git push
