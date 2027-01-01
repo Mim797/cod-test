@@ -1,3 +1,4 @@
+# fix trailing commas in apply.py then run it
 p = ".ghui/apply.py"
 lines = open(p, encoding="utf-8").read().split("\n")
 out = []
