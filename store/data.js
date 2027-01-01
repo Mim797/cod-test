@@ -21,6 +21,24 @@ window.STORE = {
 
   products: [
     {
+      id: "chachiya",
+      name: "قشابية رجالية فاخرة",
+      headline: "قشابية رجالية — دفء و أناقة",
+      subtitle: "صوف طبيعي، للشتاء، كل المقاسات",
+      price: 8500,
+      oldPrice: 10500,
+      currency: "دج",
+      images: ["https://upload.wikimedia.org/wikipedia/commons/a/a5/%D8%A7%D9%84%D9%82%D8%B4%D8%A7%D8%A8%D9%8A%D8%A9_2021.jpg", "https://anamildz.com/wp-content/uploads/2023/11/tunis-gris-meduim-1080.jpg"],
+      bullets: ["✅ صوف طبيعي 100%", "✅ مقاسات من 52 إلى 60", "🚚 التوصيل 58 ولاية", "📦 الدفع عند الاستلام"],
+      description: "قشابية رجالية تقليدية مصنوعة من الصوف الطبيعي.\n\n• متوفرة بعدة ألوان (بني، رمادي، كحلي)\n• مقاسات من 52 إلى 60\n• دافئة و مريحة للشتاء",
+      sizes: ["52", "54", "56", "58", "60"],
+      colors: ["بني", "رمادي", "كحلي"],
+      offers: [
+        { qty: 1, price: 8500, label: "قشابية واحدة", badge: "" },
+        { qty: 2, price: 16000, label: "قشابيتان", badge: "توفّر 1000 دج" }
+      ]
+    },
+    {
       id: "sarouel",
       name: "سروال نصف الساق",
       headline: "سروال نصف الساق — ريحة و راحة",
@@ -37,24 +55,6 @@ window.STORE = {
         { qty: 1, price: 3200, label: "سروال واحد", badge: "" },
         { qty: 2, price: 5900, label: "سروالان", badge: "توفّر 500 دج" },
         { qty: 3, price: 8500, label: "3 سراول", badge: "أفضل صفقة" }
-      ]
-    },
-    {
-      id: "chachiya",
-      name: "قشابية رجالية فاخرة",
-      headline: "قشابية رجالية — دفء و أناقة",
-      subtitle: "صوف طبيعي، للشتاء، كل المقاسات",
-      price: 8500,
-      oldPrice: 10500,
-      currency: "دج",
-      images: ["https://upload.wikimedia.org/wikipedia/commons/a/a5/%D8%A7%D9%84%D9%82%D8%B4%D8%A7%D8%A8%D9%8A%D8%A9_2021.jpg", "https://anamildz.com/wp-content/uploads/2023/11/tunis-gris-meduim-1080.jpg"],
-      bullets: ["✅ صوف طبيعي 100%", "✅ مقاسات من 52 إلى 60", "🚚 التوصيل 58 ولاية", "📦 الدفع عند الاستلام"],
-      description: "قشابية رجالية تقليدية مصنوعة من الصوف الطبيعي.\n\n• متوفرة بعدة ألوان (بني، رمادي، كحلي)\n• مقاسات من 52 إلى 60\n• دافئة و مريحة للشتاء",
-      sizes: ["52", "54", "56", "58", "60"],
-      colors: ["بني", "رمادي", "كحلي"],
-      offers: [
-        { qty: 1, price: 8500, label: "قشابية واحدة", badge: "" },
-        { qty: 2, price: 16000, label: "قشابيتان", badge: "توفّر 1000 دج" }
       ]
     },
     {
