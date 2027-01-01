@@ -55,6 +55,7 @@ code{background:#eef2f7;padding:1px 5px;border-radius:5px;font-size:12px}
     <a data-s="orders" class="on">🏠 لوحة الطلبات</a>
     <a data-s="track">🚚 متابعة الطلبات</a>
     <a data-s="products">🛍️ المنتجات</a>
+    <a data-s="settings">⚙️ إعدادات الواجهة</a>
     <a data-s="stock">📦 المخزون</a>
     <a data-s="delivery">💰 أسعار التوصيل</a>
     <a data-s="finance">📊 المالية</a>
@@ -200,7 +201,7 @@ function sideMeta(){
 }
 function show(section){
   var map = { "dashboard.html": "orders", "track.html": "track", "stock.html": "stock", "delivery.html": "delivery", "finance.html": "finance",
-    "orders": "orders", "track": "track", "products": "products", "stock": "stock", "delivery": "delivery", "finance": "finance" };
+    "orders": "orders", "track": "track", "products": "products", "settings": "settings", "stock": "stock", "delivery": "delivery", "finance": "finance" };
   section = map[section] || "orders";
   state.section = section;
   var v = document.getElementById("view");
@@ -211,6 +212,9 @@ function show(section){
   } else if (section === "products") {
     v.innerHTML = '<div id="pr-root"></div>';
     window.PRODUCTS.mount(document.getElementById("pr-root"), { toast: toast });
+  } else if (section === "settings") {
+    v.innerHTML = '<div id="pr-root"></div>';
+    window.PRODUCTS.mountSettings(document.getElementById("pr-root"), { toast: toast });
   } else if (section === "stock") {
     v.innerHTML = stockHTML(); paintStock();
     var sb = document.getElementById("s-refresh"); if (sb) sb.onclick = function(){ P.load(true); };
