@@ -63,6 +63,5 @@ jobs:
           git config user.email "actions@github.com"
           git add store/logo-bhb.png store/icon-512.png store/icon-192.png store/icon-maskable-512.png store/apple-touch-icon.png
           git rm -r -f -q .tmp-img
-          git rm -f -q .github/workflows/build-images.yml .github/workflows/fix-app-html.yml
-          git commit -m "store: add logo + PWA icons (192/512/maskable/apple-touch), remove temp files"
+          git commit -m "store: add logo + PWA icons (192/512/maskable/apple-touch), remove temp chunks"
           git push
