@@ -6,6 +6,13 @@
 <title>المتجر — الدفع عند الاستلام</title>
 <meta name="description" content="اطلب الآن و الدفع عند الاستلام — توصيل لـ58 ولاية، للدار ولا للمكتب.">
 <meta name="theme-color" content="#0a3d2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="بهبة">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="canonical" href="https://cod-test.pages.dev/index-v2.html">
 <style>
 :root{--bg:#fbfaf7;--surface:#fff;--ink:#122019;--muted:#55655d;--line:#e8e5dd;--brand:#0e9f6e;--deep:#0a3d2a;--soft:#eef8f3;--gold:#e8a317;--danger:#dc2626;--shadow:0 22px 50px -30px rgba(10,61,42,.45)}
@@ -26,7 +33,7 @@ h1,h2,p{margin:0}
 .hdr.pos-right{justify-content:flex-start}
 .hdr.pos-left{justify-content:flex-end}
 .brandpill{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 16px;font-weight:800;font-size:15px;letter-spacing:.2px;box-shadow:0 8px 20px -16px rgba(10,61,42,.6)}
-.blogo{width:26px;height:26px;border-radius:50%;object-fit:cover}
+.blogo{width:30px;height:30px;flex:none;object-fit:contain}
 .flag{position:absolute;inset-inline-end:16px;font-size:11.5px;font-weight:700;color:var(--deep);background:var(--soft);border:1px solid #cfeede;border-radius:999px;padding:4px 10px;white-space:nowrap}
 .hdr.pos-left .flag{inset-inline-end:auto;inset-inline-start:16px}
 @media (max-width:430px){.hdr.pos-center .flag{display:none}}
@@ -179,5 +186,6 @@ body.lb-open{overflow:hidden}
 <script src="cm7.js"></script>
 <script src="cm8.js"></script>
 <script src="v2.js"></script>
+<script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
 </body>
 </html>
