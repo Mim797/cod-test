@@ -61,6 +61,9 @@ tbody tr:hover{background:#f8fafc}
 .wsub{font-size:11.5px;color:var(--muted)}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
 .empty{padding:36px;text-align:center;color:var(--muted)}
+.btn[disabled]{opacity:.6;cursor:default}
+.sk{display:inline-block;height:11px;border-radius:6px;background:linear-gradient(90deg,#eef2f7 25%,#e2e8f0 37%,#eef2f7 63%);background-size:400% 100%;animation:sk 1.2s ease infinite;vertical-align:middle}
+@keyframes sk{0%{background-position:100% 0}100%{background-position:-100% 0}}
 tr.off td{opacity:.45}
 .note{margin-top:12px;font-size:12px;color:var(--muted);line-height:1.9}
 code{background:#eef2f7;padding:1px 5px;border-radius:5px;font-size:12px}
@@ -106,8 +109,23 @@ var S = window.STORE || {};
 var C = window.COD;
 var esc = C.esc;
 var state = { section: "orders", orders: [], loaded: false, loading: false, updated: "",
+  updatedTs: 0, cached: false, lastLoadAt: 0, failed: false,
   oq: "", of: "", tq: "", tf: "", range: "all" };
 var toastTimer = null;
+var CACHE_KEY = "cod_track_cache_v1";
+function readCache(){
+  try {
+    var s = localStorage.getItem(CACHE_KEY); if (!s) return null;
+    var o = JSON.parse(s); if (o && o.rows && o.rows.length !== undefined) return o;
+  } catch(e){}
+  return null;
+}
+function writeCache(rows){
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), rows: rows })); } catch(e){}
+}
+function clock(ts){
+  try { return new Date(ts).toLocaleTimeString("ar-DZ"); } catch(e){ return ""; }
+}
 
 function toast(msg){
   var el = document.getElementById("t");
@@ -118,17 +136,33 @@ function toast(msg){
 
 /* ───────── تحميل الطلبات (مرة وحدة لكل الأقسام) ───────── */
 function load(spin){
+  if (state.loading) return Promise.resolve();
   if (spin) toast("جاري التحديث…");
   state.loading = true;
+  state.failed = false;
+  var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
   return C.loadOrders().then(function(rows){
+    var ms = Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - t0);
     state.orders = rows;
     state.loaded = true;
     state.loading = false;
-    state.updated = new Date().toLocaleTimeString("ar-DZ");
-    document.getElementById("sideUpd").textContent = "آخر تحديث: " + state.updated;
+    state.lastLoadAt = Date.now();
+    state.updatedTs = state.lastLoadAt;
+    state.cached = false;
+    state.updated = clock(state.updatedTs);
+    writeCache(rows);
+    var su = document.getElementById("sideUpd"); if (su) su.textContent = "آخر تحديث: " + state.updated;
     paint();
+    try { console.info("[orders] refreshed in " + ms + "ms · " + rows.length + " rows"); } catch(e){}
   }).catch(function(e){
     state.loading = false;
+    state.lastLoadAt = Date.now();
+    if (state.loaded && state.orders.length) {
+      state.failed = true;
+      paintTrack();
+      toast("تعذّر التحديث — كاين آخر نسخة محفوظة");
+      return;
+    }
     var m = "تعذّر التحميل: " + (e && e.message ? e.message : "خطأ");
     if (state.section === "orders") {
       var r = document.getElementById("o-rows");
@@ -292,7 +326,10 @@ function trackRangeRows(){
   });
 }
 function paintTrack(){
-  var up = document.getElementById("t-upd"); if (up) up.textContent = state.updated ? ("آخر تحديث: " + state.updated) : "—";
+  var up = document.getElementById("t-upd");
+  if (up) up.textContent = state.updated
+    ? ("آخر تحديث: " + state.updated + (state.cached ? " · محفوظ" : "") + (state.failed ? " · تعذّر التحديث" : "") + (state.loading ? " · جاري التحديث…" : ""))
+    : (state.loading ? "جاري التحميل…" : "—");
   var f = document.getElementById("t-f"); if (f) f.value = state.tf;
   var q = document.getElementById("t-q"); if (q && q.value !== state.tq) q.value = state.tq;
   document.querySelectorAll("#t-tabs .tab").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-range") === state.range); });
@@ -307,7 +344,12 @@ function paintTrack(){
     kpi("المجموع", C.num(sumTotal(R)) + ' <small>دج</small>');
   var rows = document.getElementById("t-rows");
   if (!rows) return;
-  if (!state.loaded) { rows.innerHTML = '<tr><td colspan="9" class="empty">جاري التحميل…</td></tr>'; return; }
+  if (!state.loaded) {
+    var sk = "";
+    for (var i = 0; i < 6; i++) sk += '<tr>' + Array(10).join('<td data-l="···"><span class="sk" style="width:70%"></span></td>') + '</tr>';
+    rows.innerHTML = sk;
+    return;
+  }
   var s = state.tq.trim().toLowerCase(), fs = state.tf;
   var list = R.filter(function(r){
     var okF = !fs || r.status === fs;
@@ -461,7 +503,15 @@ function show(section){
   else if (section === "finance") { v.innerHTML = financeHTML(); wireFinance(); paintFinance(); }
   document.querySelectorAll("#nav a[data-s]").forEach(function(a){ a.classList.toggle("on", a.getAttribute("data-s") === section); });
   try { history.replaceState(null, "", "?p=" + encodeURIComponent(section)); } catch(e){}
-  if (!state.loaded && !state.loading) load();
+  if (section === "track") {
+    var cached = readCache();
+    if (cached && cached.rows.length && !state.loaded) {
+      state.orders = cached.rows; state.loaded = true; state.cached = true;
+      state.updatedTs = cached.t; state.updated = clock(cached.t);
+      paintTrack();
+    }
+    if (!state.loading && (Date.now() - state.lastLoadAt > 1500)) load();
+  } else if (!state.loaded && !state.loading) load();
 }
 
 document.getElementById("nav").addEventListener("click", function(e){
