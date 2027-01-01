@@ -3,62 +3,473 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="منصة COD — لوحة الطلبات، المتابعة، المخزون، التوصيل و المالية.">
 <title>منصة COD — لوحة التحكم</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#0f172a;--muted:#475569;--line:#e2e8f0;--brand:#0f766e;--bg:#f1f5f9}
+:root{--panel:#fff;--ink:#0f172a;--muted:#475569;--line:#e2e8f0;--brand:#0f766e;--brand2:#14b8a6;--bg:#f6f8fa;--shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px -12px rgba(15,23,42,.18)}
 *{box-sizing:border-box}
 body{margin:0;height:100vh;display:flex;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:var(--ink);background:var(--bg);overflow:hidden}
 aside{width:220px;background:#0f172a;color:#e2e8f0;display:flex;flex-direction:column;padding:14px 10px;flex:none}
-.brand{font-weight:800;font-size:17px;padding:6px 8px 14px}
+.aside-brand{font-weight:800;font-size:17px;padding:6px 8px 14px}
 .nav{display:flex;flex-direction:column;gap:4px}
-.nav a{color:#cbd5e1;text-decoration:none;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer}
+.nav a{color:#cbd5e1;text-decoration:none;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;display:block}
 .nav a:hover{background:#1e293b;color:#fff}
 .nav a.on{background:var(--brand);color:#fff}
 .sp{flex:1}
-.tip{font-size:11px;color:#64748b;padding:0 10px}
-main{flex:1;min-width:0}
-iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
-@media(max-width:700px){
-  body{flex-direction:column;height:auto;min-height:100vh}
-  aside{width:100%;flex-direction:row;align-items:center;gap:6px;padding:8px;overflow-x:auto}
-  .brand{padding:0 6px;font-size:14px;white-space:nowrap}
+.tip{font-size:11px;color:#64748b;padding:0 10px;line-height:1.8}
+main{flex:1;min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.view{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+.view.narrow{max-width:1000px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.head h1{font-size:19px;margin:0}
+.sub{font-size:12px;color:var(--muted)}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;border-radius:10px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:#cbd5e1}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.mini{padding:6px 10px;font-size:12px;border-radius:8px}
+.btn.ok{color:#166534;border-color:#bbf7d0;background:#f0fdf4}
+.btn.bad{color:#991b1b;border-color:#fecaca;background:#fef2f2}
+.btn.blue{color:#1e40af;border-color:#bfdbfe;background:#eff6ff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 13px;box-shadow:var(--shadow)}
+.kpi .k{font-size:12px;color:var(--muted);margin-bottom:4px}
+.kpi .v{font-size:21px;font-weight:700;letter-spacing:-.5px}
+.kpi .v small{font-size:12px;font-weight:500;color:var(--muted)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tab{padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink)}
+.tab.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.bar input,.bar select{font-family:inherit;font-size:13px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a}
+.bar input{flex:1;min-width:180px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:#f1f5f9;color:#334155;font-weight:600;font-size:12px;text-align:right;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody td{padding:10px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+tbody tr:hover{background:#f8fafc}
+.name{font-weight:600}
+.ph{direction:ltr;text-align:right;font-variant-numeric:tabular-nums;color:#1e293b}
+.num{font-variant-numeric:tabular-nums}
+.track{direction:ltr;font-size:11.5px;color:#334155;font-family:ui-monospace,monospace}
+.tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.tag.new{background:#fef3c7;color:#713f12}.tag.sent{background:#dbeafe;color:#1e3a8a}
+.tag.ok{background:#dcfce7;color:#14532d}.tag.bad{background:#fee2e2;color:#7f1d1d}
+.tag.wait{background:#e2e8f0;color:#334155}
+.tag.low{background:#fef3c7;color:#713f12}.tag.out{background:#fee2e2;color:#7f1d1d}
+.wsub{font-size:11.5px;color:var(--muted)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.empty{padding:36px;text-align:center;color:var(--muted)}
+tr.off td{opacity:.45}
+.note{margin-top:12px;font-size:12px;color:var(--muted);line-height:1.9}
+code{background:#eef2f7;padding:1px 5px;border-radius:5px;font-size:12px}
+.toast{position:fixed;inset-inline:0;bottom:18px;display:flex;justify-content:center;pointer-events:none;z-index:50}
+.toast div{background:#111827;color:#fff;padding:11px 18px;border-radius:12px;font-size:13px;opacity:0;transition:.2s}
+.toast div.show{opacity:1}
+@media(max-width:760px){
+  body{flex-direction:column;height:auto;min-height:100vh;overflow:auto}
+  aside{width:100%;flex-direction:row;align-items:center;gap:6px;padding:8px;overflow-x:auto;position:sticky;top:0;z-index:10}
+  .aside-brand{padding:0 6px;font-size:14px;white-space:nowrap}
   .nav{flex-direction:row}
   .nav a{white-space:nowrap;padding:8px 10px;font-size:13px}
   .sp,.tip{display:none}
-  main{height:calc(100vh - 52px)}
+  main{overflow:visible}
+  thead{display:none}
+  tbody td{display:block;border:0;padding:4px 12px}
+  tbody tr{display:block;border-bottom:1px solid var(--line);padding:10px 0}
+  td::before{content:attr(data-l);display:inline-block;color:var(--muted);font-size:11px;min-width:80px}
 }
 </style>
 </head>
 <body>
 <aside>
-  <div class="brand">📦 COD — لوحة التحكم</div>
+  <div class="aside-brand">📦 COD — لوحة التحكم</div>
   <nav class="nav" id="nav">
-    <a data-p="dashboard.html" class="on">🏠 لوحة الطلبات</a>
-    <a data-p="track.html">🚚 متابعة الطلبات</a>
-    <a data-p="stock.html">📦 المخزون</a>
-    <a data-p="delivery.html">💰 أسعار التوصيل</a>
-    <a data-p="finance.html">📊 المالية</a>
-    <a data-p="./">🛍️ المتجر</a>
+    <a data-s="orders" class="on">🏠 لوحة الطلبات</a>
+    <a data-s="track">🚚 متابعة الطلبات</a>
+    <a data-s="stock">📦 المخزون</a>
+    <a data-s="delivery">💰 أسعار التوصيل</a>
+    <a data-s="finance">📊 المالية</a>
+    <a href="./" target="_blank" rel="noopener">🛍️ المتجر ↗</a>
   </nav>
   <div class="sp"></div>
-  <div class="tip">أي قسم يفتح هنا — نفس التبويب</div>
+  <div class="tip" id="sideUpd">—</div>
 </aside>
-<main><iframe id="fr" title="القسم"></iframe></main>
+<main><div class="view" id="view"></div></main>
+<div class="toast" role="status" aria-live="polite"><div id="t"></div></div>
+<script src="data.js"></script>
 <script>
-var fr=document.getElementById("fr");
-function open(p){
-  fr.src=p;
-  document.querySelectorAll("#nav a").forEach(function(a){a.classList.toggle("on",a.getAttribute("data-p")===p)});
-  try{history.replaceState(null,"","?p="+encodeURIComponent(p))}catch(e){}
+(function(){
+"use strict";
+var S = window.STORE || {};
+var C = window.COD;
+var esc = C.esc;
+var state = { section: "orders", orders: [], loaded: false, loading: false, updated: "",
+  oq: "", of: "", tq: "", tf: "", range: "all" };
+var toastTimer = null;
+
+function toast(msg){
+  var el = document.getElementById("t");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2600);
 }
-document.getElementById("nav").addEventListener("click",function(e){
-  var a=e.target.closest("a[data-p]"); if(!a)return; e.preventDefault(); open(a.getAttribute("data-p"));
+
+/* ───────── تحميل الطلبات (مرة وحدة لكل الأقسام) ───────── */
+function load(spin){
+  if (spin) toast("جاري التحديث…");
+  state.loading = true;
+  return C.loadOrders().then(function(rows){
+    state.orders = rows;
+    state.loaded = true;
+    state.loading = false;
+    state.updated = new Date().toLocaleTimeString("ar-DZ");
+    document.getElementById("sideUpd").textContent = "آخر تحديث: " + state.updated;
+    paint();
+  }).catch(function(e){
+    state.loading = false;
+    var m = "تعذّر التحميل: " + (e && e.message ? e.message : "خطأ");
+    if (state.section === "orders") {
+      var r = document.getElementById("o-rows");
+      if (r) r.innerHTML = '<tr><td colspan="10" class="empty">' + esc(m) + '</td></tr>';
+    } else if (state.section === "track") {
+      var r2 = document.getElementById("t-rows");
+      if (r2) r2.innerHTML = '<tr><td colspan="9" class="empty">' + esc(m) + '</td></tr>';
+    } else toast(m);
+  });
+}
+
+/* ───────── أدوات ───────── */
+function kpi(k, v, color){
+  return '<div class="kpi"><div class="k">' + k + '</div><div class="v"' + (color ? ' style="color:' + color + '"' : '') + '>' + v + '</div></div>';
+}
+function countBy(rows, s){ return rows.filter(function(r){ return r.status === s; }).length; }
+function sumTotal(rows){ return rows.filter(function(r){ return r.status !== "ملغى"; }).reduce(function(a, r){ return a + (Number(r.total) || 0); }, 0); }
+
+/* ───────── 1) لوحة الطلبات ───────── */
+function ordersHTML(){
+  return ''+
+  '<div class="top">'+
+    '<div class="head"><h1>لوحة الطلبات</h1><div class="sub" id="o-upd">—</div></div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+      '<button class="btn" id="o-refresh">تحديث</button>'+
+      '<button class="btn primary" id="o-pushall">إرسال الطلبات الجديدة</button>'+
+    '</div>'+
+  '</div>'+
+  '<section class="kpis" id="o-kpis"></section>'+
+  '<div class="bar">'+
+    '<label for="o-q" class="sub">بحث</label>'+
+    '<input id="o-q" placeholder="بحث: اسم، هاتف، بلدية، تتبع…" value="'+esc(state.oq)+'">'+
+    '<label for="o-f" class="sub">الحالة</label>'+
+    '<select id="o-f">'+
+      '<option value="">كل الحالات</option>'+
+      '<option value="جديد">جديد</option><option value="أُرسل">أُرسل</option>'+
+      '<option value="مؤكد">مؤكد</option><option value="ملغى">ملغى</option>'+
+    '</select>'+
+  '</div>'+
+  '<div class="card"><table>'+
+    '<thead><tr><th>#</th><th>التاريخ</th><th>الاسم</th><th>الهاتف</th><th>الولاية / البلدية</th><th>الكمية</th><th>المجموع</th><th>الحالة</th><th>التتبع</th><th>إجراءات</th></tr></thead>'+
+    '<tbody id="o-rows"><tr><td colspan="10" class="empty">جاري التحميل…</td></tr></tbody>'+
+  '</table></div>';
+}
+function paintOrders(){
+  var up = document.getElementById("o-upd"); if (up) up.textContent = state.updated ? ("آخر تحديث: " + state.updated) : "—";
+  var f = document.getElementById("o-f"); if (f) f.value = state.of;
+  var q = document.getElementById("o-q"); if (q && q.value !== state.oq) q.value = state.oq;
+  var D = state.orders;
+  var k = document.getElementById("o-kpis");
+  if (k) k.innerHTML =
+    kpi("كل الطلبات", D.length) +
+    kpi("جديد", countBy(D, "جديد"), "#92400e") +
+    kpi("أُرسل للشركة", countBy(D, "أُرسل"), "#1e40af") +
+    kpi("مؤكد", countBy(D, "مؤكد"), "#166534") +
+    kpi("ملغى", countBy(D, "ملغى"), "#991b1b") +
+    kpi("المجموع", C.num(sumTotal(D)) + ' <small>دج</small>');
+  var rows = document.getElementById("o-rows");
+  if (!rows) return;
+  if (!state.loaded) { rows.innerHTML = '<tr><td colspan="10" class="empty">جاري التحميل…</td></tr>'; return; }
+  var s = state.oq.trim().toLowerCase(), fs = state.of;
+  var list = D.filter(function(r){
+    var okF = !fs || r.status === fs;
+    var okQ = !s || [r.name, r.phone, r.commune, r.product, r.tracking, C.wilayaLabel(r.wilaya)].join(" ").toLowerCase().indexOf(s) > -1;
+    return okF && okQ;
+  });
+  if (!list.length) { rows.innerHTML = '<tr><td colspan="10" class="empty">ما كاينش نتائج</td></tr>'; return; }
+  rows.innerHTML = list.map(function(r){
+    return '<tr>'+
+      '<td data-l="#">' + esc(r.row) + '</td>'+
+      '<td data-l="التاريخ" class="sub">' + esc(r.date || "") + '</td>'+
+      '<td data-l="الاسم" class="name">' + esc(r.name || "") + '</td>'+
+      '<td data-l="الهاتف" class="ph">' + esc(r.phone || "") + '</td>'+
+      '<td data-l="الولاية"><div>' + esc(C.wilayaLabel(r.wilaya)) + '</div><div class="wsub">' + esc(r.commune || "") + '</div></td>'+
+      '<td data-l="الكمية" class="num">' + esc(r.qty || "") + '</td>'+
+      '<td data-l="المجموع" class="num">' + C.num(r.total) + '</td>'+
+      '<td data-l="الحالة"><span class="tag ' + C.statusCls(r.status) + '">' + esc(r.status || "—") + '</span></td>'+
+      '<td data-l="التتبع">' + (r.tracking ? '<span class="track">' + esc(r.tracking) + '</span>' : '—') + '</td>'+
+      '<td data-l="إجراءات"><div class="acts">'+
+        '<button class="btn mini ok" data-act="ok" data-row="' + esc(r.row) + '">تأكيد</button>'+
+        '<button class="btn mini blue" data-act="send" data-row="' + esc(r.row) + '">إرسال</button>'+
+        (r.tracking ? '<button class="btn mini" data-act="bord" data-row="' + esc(r.row) + '">بورديرو</button>' : '')+
+        '<button class="btn mini bad" data-act="cancel" data-row="' + esc(r.row) + '">إلغاء</button>'+
+      '</div></td></tr>';
+  }).join("");
+}
+function wireOrders(){
+  document.getElementById("o-refresh").onclick = function(){ load(true); };
+  document.getElementById("o-pushall").onclick = async function(){
+    toast("جاري الإرسال…");
+    try{
+      var d = await C.jsonp({ push: 1 });
+      if (d) toast("تبعث: " + (d.sent || 0) + " · فشل: " + (d.failed || 0));
+      await load();
+    }catch(e){ toast("فشل: " + e.message); }
+  };
+  document.getElementById("o-q").oninput = function(){ state.oq = this.value; paintOrders(); };
+  document.getElementById("o-f").onchange = function(){ state.of = this.value; paintOrders(); };
+  document.getElementById("o-rows").onclick = async function(ev){
+    var b = ev.target.closest("button[data-act]"); if (!b) return;
+    var row = b.getAttribute("data-row"), act = b.getAttribute("data-act");
+    if (act === "ok") {
+      toast("جاري تحديث الحالة…");
+      try { await C.jsonp({ setstatus: row, v: "مؤكد" }); await load(); } catch(e){ toast("فشل: " + e.message); }
+    } else if (act === "send") {
+      toast("جاري الإرسال…");
+      try { var d = await C.jsonp({ pushone: row }); toast(d && d.ok ? ("تبعث " + (d.tracking || "")) : ("فشل: " + ((d && d.error) || "خطأ"))); await load(); }
+      catch(e){ toast("فشل: " + e.message); }
+    } else if (act === "cancel") {
+      if (!confirm("تلغي الطلب تاع السطر " + row + "؟")) return;
+      toast("جاري الإلغاء…");
+      try { var d2 = await C.jsonp({ cancelone: row }); toast(d2 && d2.ok ? "تلغى" : ("فشل: " + ((d2 && d2.error) || "خطأ"))); await load(); }
+      catch(e){ toast("فشل: " + e.message); }
+    } else if (act === "bord") {
+      var r = state.orders.filter(function(x){ return String(x.row) === String(row); })[0];
+      if (!r || !r.resp) return toast("ما لقيتش البورديرو");
+      var m = String(r.resp).match(/https:\\?\/\\?\/guepex\.app[^"\\]+/);
+      if (m) window.open(m[0].replace(/\\\//g, "/"), "_blank"); else toast("ما لقيتش الرابط");
+    }
+  };
+}
+
+/* ───────── 2) متابعة الطلبات ───────── */
+function trackHTML(){
+  return ''+
+  '<div class="top">'+
+    '<div class="head"><h1>متابعة الطلبات</h1><div class="sub" id="t-upd">—</div></div>'+
+    '<div style="display:flex;gap:8px"><button class="btn primary" id="t-refresh">تحديث</button></div>'+
+  '</div>'+
+  '<div class="tabs" id="t-tabs">'+
+    '<button class="tab" data-range="today">اليوم</button>'+
+    '<button class="tab" data-range="week">الأسبوع</button>'+
+    '<button class="tab" data-range="month">الشهر</button>'+
+    '<button class="tab on" data-range="all">الكل</button>'+
+  '</div>'+
+  '<div class="bar">'+
+    '<input id="t-q" placeholder="بحث: اسم، هاتف، تتبع، بلدية…" value="'+esc(state.tq)+'">'+
+    '<select id="t-f">'+
+      '<option value="">كل الحالات</option>'+
+      '<option value="جديد">جديد</option><option value="أُرسل">أُرسل</option>'+
+      '<option value="مؤكد">مؤكد</option><option value="ملغى">ملغى</option>'+
+    '</select>'+
+  '</div>'+
+  '<section class="kpis" id="t-kpis"></section>'+
+  '<div class="card"><table>'+
+    '<thead><tr><th>التاريخ</th><th>رقم التتبع</th><th>الحالة</th><th>الاسم</th><th>الهاتف</th><th>الولاية</th><th>البلدية</th><th>المنتوج</th><th>المجموع</th></tr></thead>'+
+    '<tbody id="t-rows"><tr><td colspan="9" class="empty">جاري التحميل…</td></tr></tbody>'+
+  '</table></div>';
+}
+function trackRangeRows(){
+  var R = state.range;
+  if (R === "all") return state.orders;
+  var now = Date.now(), day = 86400000;
+  return state.orders.filter(function(r){
+    var t = new Date(r.iso || r.date || "").getTime();
+    if (isNaN(t)) return true;
+    if (R === "today") return new Date().toDateString() === new Date(t).toDateString();
+    if (R === "week") return now - t < 7 * day;
+    if (R === "month") return now - t < 31 * day;
+    return true;
+  });
+}
+function paintTrack(){
+  var up = document.getElementById("t-upd"); if (up) up.textContent = state.updated ? ("آخر تحديث: " + state.updated) : "—";
+  var f = document.getElementById("t-f"); if (f) f.value = state.tf;
+  var q = document.getElementById("t-q"); if (q && q.value !== state.tq) q.value = state.tq;
+  document.querySelectorAll("#t-tabs .tab").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-range") === state.range); });
+  var R = trackRangeRows();
+  var k = document.getElementById("t-kpis");
+  if (k) k.innerHTML =
+    kpi("الطلبات", R.length) +
+    kpi("جديد", countBy(R, "جديد"), "#92400e") +
+    kpi("أُرسل", countBy(R, "أُرسل"), "#1e40af") +
+    kpi("مؤكد", countBy(R, "مؤكد"), "#166534") +
+    kpi("ملغى", countBy(R, "ملغى"), "#991b1b") +
+    kpi("المجموع", C.num(sumTotal(R)) + ' <small>دج</small>');
+  var rows = document.getElementById("t-rows");
+  if (!rows) return;
+  if (!state.loaded) { rows.innerHTML = '<tr><td colspan="9" class="empty">جاري التحميل…</td></tr>'; return; }
+  var s = state.tq.trim().toLowerCase(), fs = state.tf;
+  var list = R.filter(function(r){
+    var okF = !fs || r.status === fs;
+    var okQ = !s || [r.name, r.phone, r.commune, r.product, r.tracking, C.wilayaLabel(r.wilaya)].join(" ").toLowerCase().indexOf(s) > -1;
+    return okF && okQ;
+  });
+  if (!list.length) { rows.innerHTML = '<tr><td colspan="9" class="empty">ما كاينش نتائج</td></tr>'; return; }
+  rows.innerHTML = list.map(function(r){
+    return "<tr>"+
+      '<td data-l="التاريخ" class="sub">' + esc(r.date || "") + "</td>"+
+      '<td data-l="التتبع">' + (r.tracking ? '<span class="track">' + esc(r.tracking) + "</span>" : "—") + "</td>"+
+      '<td data-l="الحالة"><span class="tag ' + C.statusCls(r.status) + '">' + esc(r.status || "—") + "</span></td>"+
+      '<td data-l="الاسم">' + esc(r.name || "") + "</td>"+
+      '<td data-l="الهاتف" class="ph">' + esc(r.phone || "") + "</td>"+
+      '<td data-l="الولاية">' + esc(C.wilayaLabel(r.wilaya)) + "</td>"+
+      '<td data-l="البلدية">' + esc(r.commune || "") + "</td>"+
+      '<td data-l="المنتوج">' + esc(r.product || "") + "</td>"+
+      '<td data-l="المجموع" class="num">' + C.num(r.total) + "</td></tr>";
+  }).join("");
+}
+function wireTrack(){
+  document.getElementById("t-refresh").onclick = function(){ load(true); };
+  document.getElementById("t-tabs").addEventListener("click", function(e){
+    var b = e.target.closest("[data-range]"); if (!b) return;
+    state.range = b.getAttribute("data-range"); paintTrack();
+  });
+  document.getElementById("t-q").oninput = function(){ state.tq = this.value; paintTrack(); };
+  document.getElementById("t-f").onchange = function(){ state.tf = this.value; paintTrack(); };
+}
+
+/* ───────── 3) المخزون ───────── */
+function stockHTML(){
+  return ''+
+  '<div class="top"><div class="head"><h1>المخزون</h1><div class="sub" id="s-upd">—</div></div>'+
+  '<button class="btn" id="s-refresh">تحديث</button></div>'+
+  '<div class="card"><table>'+
+    '<thead><tr><th>المنتوج</th><th>في المخزون</th><th>طلبات جديدة</th><th>المتاح</th><th>تنبيه</th></tr></thead>'+
+    '<tbody id="s-rows"><tr><td colspan="5" class="empty">جاري التحميل…</td></tr></tbody>'+
+  '</table></div>'+
+  '<p class="note">الكمية في المخزون تتكتب في <code>data.js</code> لكل منتوج: <code>stock: 10, minStock: 3</code></p>';
+}
+function paintStock(){
+  var up = document.getElementById("s-upd"); if (up) up.textContent = state.updated ? ("آخر تحديث: " + state.updated) : "—";
+  var rows = document.getElementById("s-rows"); if (!rows) return;
+  var ps = S.products || [];
+  var fresh = state.orders.filter(function(r){ return r.status === "جديد"; });
+  rows.innerHTML = ps.map(function(p){
+    if (p.stock == null) {
+      return "<tr><td>" + esc(p.name || "") + '</td><td colspan="4" class="wsub">الكمية ما محددةش (زيد <code>stock</code> فdata.js)</td></tr>';
+    }
+    var stock = Number(p.stock || 0), min = Number(p.minStock || 0);
+    var qty = fresh.filter(function(r){ return String(r.product || "") === String(p.name || ""); })
+                   .reduce(function(a, r){ return a + (Number(r.qty) || 0); }, 0);
+    var avail = stock - qty;
+    var cls = avail <= 0 ? "out" : (avail <= min ? "low" : "ok");
+    var lab = avail <= 0 ? "خلص" : (avail <= min ? "قريب يخلص" : "مزيان");
+    return "<tr><td>" + esc(p.name || "") + '</td><td class="num">' + C.num(stock) + '</td><td class="num">' + C.num(qty) +
+      '</td><td class="num"><b>' + C.num(avail) + '</b></td><td><span class="tag ' + cls + '">' + lab + "</span></td></tr>";
+  }).join("") || '<tr><td colspan="5" class="empty">ما كاينش منتوجات</td></tr>';
+}
+function wireStock(){
+  var b = document.getElementById("s-refresh"); if (b) b.onclick = function(){ load(true); };
+}
+
+/* ───────── 4) أسعار التوصيل ───────── */
+function deliveryHTML(){
+  return ''+
+  '<div class="top"><div class="head"><h1>أسعار التوصيل</h1><div class="sub">الثمن للدار / للمكتب لكل ولاية — من <code>data.js</code></div></div></div>'+
+  '<div class="card"><table>'+
+    '<thead><tr><th>#</th><th>الولاية</th><th>للدار</th><th>للمكتب</th><th>الحالة</th></tr></thead>'+
+    '<tbody id="d-rows"></tbody>'+
+  '</table></div>'+
+  '<p class="note">بدّل الثمن لكل ولاية في <code>data.js</code>:<br>'+
+  '<code>delivery: { home: 600, office: 450, byWilaya: { "16": { home: 400, office: 300 }, "33": { off: true } } }</code></p>';
+}
+function paintDelivery(){
+  var rows = document.getElementById("d-rows"); if (!rows) return;
+  var D = S.delivery || {};
+  var list = C.wilayas || [];
+  rows.innerHTML = list.map(function(w){
+    var code = w[0], name = w[1];
+    var c = C.wcfg(code);
+    var off = c && (c.off === true || c.enabled === false);
+    var home = (c && typeof c.home === "number") ? c.home : D.home;
+    var office = (c && typeof c.office === "number") ? c.office : D.office;
+    return "<tr" + (off ? ' class="off"' : "") + "><td>" + code + '</td><td class="name">' + esc(name) +
+      '</td><td class="num">' + C.num(home) + '</td><td class="num">' + C.num(office) +
+      "</td><td>" + (off ? '<span class="tag bad">مخفي</span>' : '<span class="tag ok">مفعّل</span>') + "</td></tr>";
+  }).join("") || '<tr><td colspan="5" class="empty">ما كاينش ولايات</td></tr>';
+}
+
+/* ───────── 5) المالية ───────── */
+function financeHTML(){
+  return ''+
+  '<div class="top"><div class="head"><h1>المالية</h1><div class="sub" id="f-upd">—</div></div>'+
+  '<button class="btn" id="f-refresh">تحديث</button></div>'+
+  '<section class="kpis" id="f-kpis"></section>'+
+  '<div class="card"><table>'+
+    '<thead><tr><th>المنتوج</th><th>طلبات</th><th>كمية</th><th>مبيعات (دج)</th><th>تكلفة المنتوج</th><th>ربح تقديري</th></tr></thead>'+
+    '<tbody id="f-rows"><tr><td colspan="6" class="empty">جاري التحميل…</td></tr></tbody>'+
+  '</table></div>'+
+  '<p class="note">تكلفة المنتوج تتكتب في <code>data.js</code>: <code>cost: 2500</code> لكل منتوج (سعر الشراء).</p>';
+}
+function paintFinance(){
+  var up = document.getElementById("f-upd"); if (up) up.textContent = state.updated ? ("آخر تحديث: " + state.updated) : "—";
+  var D = state.orders;
+  var live = D.filter(function(r){ return r.status !== "ملغى"; });
+  var rev = live.reduce(function(a, r){ return a + (Number(r.total) || 0); }, 0);
+  var k = document.getElementById("f-kpis");
+  if (k) k.innerHTML =
+    kpi("الطلبات", D.length) +
+    kpi("جديد", countBy(D, "جديد")) +
+    kpi("مؤكد", countBy(D, "مؤكد")) +
+    kpi("أُرسل", countBy(D, "أُرسل")) +
+    kpi("المبيعات (بلا ملغى)", C.num(rev) + ' <small>دج</small>');
+  var rows = document.getElementById("f-rows"); if (!rows) return;
+  if (!state.loaded) { rows.innerHTML = '<tr><td colspan="6" class="empty">جاري التحميل…</td></tr>'; return; }
+  rows.innerHTML = (S.products || []).map(function(p){
+    var mine = live.filter(function(r){ return String(r.product || "") === String(p.name || ""); });
+    var qty = mine.reduce(function(a, r){ return a + (Number(r.qty) || 0); }, 0);
+    var sales = mine.reduce(function(a, r){ return a + (Number(r.total) || 0); }, 0);
+    var cost = Number(p.cost || 0) * qty;
+    return "<tr><td>" + esc(p.name || "") + '</td><td class="num">' + mine.length + '</td><td class="num">' + C.num(qty) +
+      '</td><td class="num">' + C.num(sales) + '</td><td class="num">' + C.num(cost) +
+      '</td><td class="num"><b>' + C.num(sales - cost) + "</b></td></tr>";
+  }).join("") || '<tr><td colspan="6" class="empty">ما كاينش منتوجات</td></tr>';
+}
+function wireFinance(){
+  var b = document.getElementById("f-refresh"); if (b) b.onclick = function(){ load(true); };
+}
+
+/* ───────── عرض القسم الحالي ───────── */
+function paint(){
+  if (state.section === "orders") paintOrders();
+  else if (state.section === "track") paintTrack();
+  else if (state.section === "stock") paintStock();
+  else if (state.section === "delivery") paintDelivery();
+  else if (state.section === "finance") paintFinance();
+}
+function show(section){
+  var map = { "dashboard.html": "orders", "track.html": "track", "stock.html": "stock", "delivery.html": "delivery", "finance.html": "finance",
+    "orders": "orders", "track": "track", "stock": "stock", "delivery": "delivery", "finance": "finance" };
+  section = map[section] || "orders";
+  state.section = section;
+  var v = document.getElementById("view");
+  v.className = "view" + (section === "delivery" || section === "stock" || section === "finance" ? " narrow" : "");
+  if (section === "orders") { v.innerHTML = ordersHTML(); wireOrders(); paintOrders(); }
+  else if (section === "track") { v.innerHTML = trackHTML(); wireTrack(); paintTrack(); }
+  else if (section === "stock") { v.innerHTML = stockHTML(); wireStock(); paintStock(); }
+  else if (section === "delivery") { v.innerHTML = deliveryHTML(); paintDelivery(); }
+  else if (section === "finance") { v.innerHTML = financeHTML(); wireFinance(); paintFinance(); }
+  document.querySelectorAll("#nav a[data-s]").forEach(function(a){ a.classList.toggle("on", a.getAttribute("data-s") === section); });
+  try { history.replaceState(null, "", "?p=" + encodeURIComponent(section)); } catch(e){}
+  if (!state.loaded && !state.loading) load();
+}
+
+document.getElementById("nav").addEventListener("click", function(e){
+  var a = e.target.closest("a[data-s]"); if (!a) return;
+  e.preventDefault(); show(a.getAttribute("data-s"));
 });
-var start=new URLSearchParams(location.search).get("p")||"dashboard.html";
-open(start);
+show(new URLSearchParams(location.search).get("p") || "orders");
+})();
 </script>
 </body>
 </html>
