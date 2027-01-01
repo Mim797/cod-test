@@ -14,10 +14,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans A
 .wrap{max-width:900px;margin:0 auto;padding:18px 14px 60px}
 h1{font-size:19px;margin:0 0 4px}
 .sub{font-size:12px;color:var(--muted);margin-bottom:12px}
-.card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:auto}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th{background:#f1f5f9;color:#334155;font-size:12px;text-align:right;padding:9px 10px;border-bottom:1px solid var(--line)}
 td{padding:8px 10px;border-bottom:1px solid #f1f5f9}
+.num{font-variant-numeric:tabular-nums}
 tr.off td{opacity:.45}
 .b{font-weight:700}
 .tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#fee2e2;color:#7f1d1d}
@@ -41,19 +42,20 @@ code{background:#eef2f7;padding:1px 5px;border-radius:5px;font-size:12px}
     بدّل الثمن لكل ولاية في <code>data.js</code>:<br>
     <code>delivery: { home: 600, office: 450, byWilaya: { "16": { home: 400, office: 300 }, "33": { off: true } } }</code>
   </p>
+  <a class="btn" href="app.html?p=orders">المنصة الموحّدة</a>
   <a class="btn" href="dashboard.html">لوحة الطلبات</a>
   <a class="btn" href="track.html">متابعة الطلبات</a>
 </main>
 <script src="data.js"></script>
 <script>
-var WIL=[[1,"أدرار"],[2,"الشلف"],[3,"الأغواط"],[4,"أم البواقي"],[5,"باتنة"],[6,"بجاية"],[7,"بسكرة"],[8,"بشار"],[9,"البليدة"],[10,"البويرة"],[11,"تمنراست"],[12,"تبسة"],[13,"تلمسان"],[14,"تيارت"],[15,"تيزي وزو"],[16,"الجزائر"],[17,"الجلفة"],[18,"جيجل"],[19,"سطيف"],[20,"سعيدة"],[21,"سكيكدة"],[22,"سيدي بلعباس"],[23,"عنابة"],[24,"قالمة"],[25,"قسنطينة"],[26,"المدية"],[27,"مستغانم"],[28,"المسيلة"],[29,"معسكر"],[30,"ورقلة"],[31,"وهران"],[32,"البيض"],[33,"إليزي"],[34,"برج بوعريريج"],[35,"بومرداس"],[36,"الطارف"],[37,"تندوف"],[38,"تيسمسيلت"],[39,"الوادي"],[40,"خنشلة"],[41,"سوق أهراس"],[42,"تيبازة"],[43,"ميلة"],[44,"عين الدفلى"],[45,"النعامة"],[46,"عين تموشنت"],[47,"غرداية"],[48,"غليزان"],[49,"تيميمون"],[50,"برج باجي مختار"],[51,"أولاد جلال"],[52,"بني عباس"],[53,"عين صالح"],[54,"عين قزام"],[55,"تقرت"],[56,"جانت"],[57,"المغير"],[58,"المنيعة"]];
-var S=window.STORE||{}, D=S.delivery||{}, BW=D.byWilaya||{};
-function cfg(c){var k=String(c), k2=("0"+k).slice(-2); return BW[k]||BW[k2]||null}
+var C=window.COD, S=window.STORE||{};
+var WIL=(S.wilayas||[]).map(function(w){return {code:w[0],name:w[1]}});
 document.getElementById("rows").innerHTML=WIL.map(function(w){
-  var c=cfg(w[0]), off=c&&(c.off===true||c.enabled===false);
-  var home=c&&typeof c.home==="number"?c.home:D.home, off2=c&&typeof c.office==="number"?c.office:D.office;
-  return "<tr"+(off?' class="off"':"")+"><td>"+w[0]+"</td><td class=b>"+w[1]+"</td><td>"+home+"</td><td>"+off2+"</td><td>"+(off?'<span class="tag">مخفي</span>':'<span class="tag on">مفعّل</span>')+"</td></tr>";
-}).join("");
+  var c=C.wcfg(w.code), off=c&&(c.off===true||c.enabled===false);
+  var home=(c&&typeof c.home==="number")?c.home:(S.delivery||{}).home;
+  var office=(c&&typeof c.office==="number")?c.office:(S.delivery||{}).office;
+  return "<tr"+(off?' class="off"':"")+'><td>'+w.code+'</td><td class="b">'+w.name+'</td><td class="num">'+C.num(home)+'</td><td class="num">'+C.num(office)+'</td><td>'+(off?'<span class="tag">مخفي</span>':'<span class="tag on">مفعّل</span>')+'</td></tr>';
+}).join("")||'<tr><td colspan="5" style="text-align:center;padding:30px">ما كاينش ولايات</td></tr>';
 </script>
 </body>
 </html>
