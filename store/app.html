@@ -97,99 +97,152 @@ function clock(ts){ var d = new Date(ts); return pad(d.getHours()) + ":" + pad(d
 function stockHTML(){
   return ''+
   '<div class="pn-top"><div><h1>Ø§Ù„Ù…Ø®Ø²ÙˆÙ†</h1><div class="sub" id="s-upd">â€”</div></div>'+
-  '<button type="button" class="btn" id="s-refresh">ØªØ­Ø¯ÙŠØ«Ø]ÛÙ]‰ÊÂˆ	Ï]ˆÛ\ÜÏH˜Ø\™]ˆÛ\ÜÏH›Ü˜\X›O‰ÊÂˆ	ÏXYØÛÜOH˜ÛÛ¶)öa6ava¶*¶b6+İØÛÜOH˜ÛÛ¶`vbˆ6)öa6av+¶,¶b6aİØÛÜOH˜ÛÛ¶-öa6*6)ö*ˆ6+6+öb¶+ö*OİØÛÜOH˜ÛÛ¶)öa6av*¶)ö.İØÛÜOH˜ÛÛ¶*¶a¶*6b¶aÏİİİXY‰ÊÂˆ	Ï›ÙHYHœË\›İÜÈÛÛÜ[HHˆÛ\ÜÏH™[\H¶#6)ö,vbˆ6)öa6*¶+vavb¶a8 )İİİ›ÙO‰ÊÂˆ	ÏİX›OÙ]Ù]‰ÊÂˆ	ÏÛ\ÜÏH››İH¶)öa6`öavb¶*H6`vbˆ6)öa6av+¶,¶b6aˆ6*¶*¶`ö*¶*6`vbˆÛÙO™]KšœÏØÛÙOˆ6a6`öa6a6a¶*¶b6+ˆÛÙOœİØÚÎˆLZ[”İØÚÎˆÏØÛÙOÜ‰ÎÂŸB™[˜İ[ÛˆZ[İØÚÊ
-^Âˆ˜\ˆ\HØİ[Y[™Ù][[Y[RY
-œË]\ŠNÂˆYˆ
-\
-H\^ÛÛ[H\]YÊ
-HÈ
-¶(¶+¶,H6*¶+v+öb¶*Îˆˆ
-ÈÛØÚÊ\]YÊ
-JH
-È
-˜ØXÚY
+  '<button type="button" class="btn" id="s-refresh">ØªØ­Ø¯ÙŠØ«</button></div>'+
+  '<div class="card"><div class="tblwrap"><table>'+
+    '<thead><tr><th scope="col">Ø§Ù„Ù…Ù†ØªÙˆØ¬</th><th scope="col">ÙÙŠ Ø§Ù„Ù…Ø®Ø²ÙˆÙ†</th><th scope="col">Ø·Ù„Ø¨Ø§Øª Ø¬Ø¯ÙŠØ¯Ø©</th><th scope="col">Ø§Ù„Ù…ØªØ§Ø­</th><th scope="col">ØªÙ†Ø¨ÙŠÙ‡</th></tr></thead>'+
+    '<tbody id="s-rows"><tr><td colspan="5" class="empty">Ø¬Ø§Ø±ÙŠ Ø§Ù„ØªØ­Ù…ÙŠÙ„â€¦</td></tr></tbody>'+
+  '</table></div></div>'+
+  '<p class="note">Ø§Ù„ÙƒÙ…ÙŠØ© ÙÙŠ Ø§Ù„Ù…Ø®Ø²ÙˆÙ† ØªØªÙƒØªØ¨ ÙÙŠ <code>data.js</code> Ù„ÙƒÙ„ Ù…Ù†ØªÙˆØ¬: <code>stock: 10, minStock: 3</code></p>';
+}
+function paintStock(){
+  var up = document.getElementById("s-upd");
+  if (up) up.textContent = P.updatedTs() ? ("Ø¢Ø®Ø± ØªØ­Ø¯ÙŠØ«: " + clock(P.updatedTs()) + (P.cached() ? " Â· Ù…Ø­ÙÙˆØ¸" : "")) : (P.loading() ? "Ø¬Ø§Ø±ÙŠ Ø§Ù„ØªØ­Ù…ÙŠÙ„â€¦" : "â€”");
+  var el = document.getElementById("s-rows"); if (!el) return;
+  var D = rows();
+  if (!D.length) { el.innerHTML = '<tr><td colspan="5" class="empty">' + (P.loading() ? "Ø¬Ø§Ø±ÙŠ Ø§Ù„ØªØ­Ù…ÙŠÙ„â€¦" : "Ù…Ø§ ÙƒØ§ÙŠÙ†Ø´ Ø·Ù„Ø¨Ø§Øª") + '</td></tr>'; return; }
+  var ps = S.products || [];
+  var fresh = D.filter(function(r){ return r.status === "Ø¬Ø¯ÙŠØ¯"; });
+  el.innerHTML = ps.map(function(p){
+    if (p.stock == null) {
+      return "<tr><td>" + esc(p.name || "") + '</td><td colspan="4" class="wsub">Ø§Ù„ÙƒÙ…ÙŠØ© Ù…Ø§ Ù…Ø­Ø¯Ø¯Ø©Ø´ (Ø²ÙŠØ¯ <code>stock</code> Ùdata.js)</td></tr>';
+    }
+    var stock = Number(p.stock || 0), min = Number(p.minStock || 0);
+    var qty = fresh.filter(function(r){ return String(r.product || "") === String(p.name || ""); })
+                   .reduce(function(a, r){ return a + (Number(r.qty) || 0); }, 0);
+    var avail = stock - qty;
+    var cl = avail <= 0 ? "out" : (avail <= min ? "low" : "ok");
+    var lab = avail <= 0 ? "Ø®Ù„Øµ" : (avail <= min ? "Ù‚Ø±ÙŠØ¨ ÙŠØ®Ù„Øµ" : "Ù…Ø²ÙŠØ§Ù†");
+    return "<tr><td>" + esc(p.name || "") + '</td><td class="num">' + C.num(stock) + '</td><td class="num">' + C.num(qty) +
+      '</td><td class="num"><b>' + C.num(avail) + '</b></td><td><span class="tag ' + (cl === "ok" ? "ok" : (cl === "out" ? "bad" : "new")) + '">' + lab + "</span></td></tr>";
+  }).join("") || '<tr><td colspan="5" class="empty">Ù…Ø§ ÙƒØ§ÙŠÙ†Ø´ Ù…Ù†ØªÙˆØ¬Ø§Øª</td></tr>';
+}
 
-HÈˆ0­È6av+v`vb6.ˆˆˆŠJHˆ
-›ØY[™Ê
-HÈ¶+6)ö,vbˆ6)öa6*¶+vavb¶a8 )ˆˆˆ¸ %ŠNÂˆ˜\ˆ[HØİ[Y[™Ù][[Y[RY
-œË\›İÜÈŠNÈYˆ
-Y[
-H™]\›Âˆ˜\ˆH›İÜÊ
-NÂˆYˆ
-Q›[™İ
-HÈ[š[›™\’SH	ÏÛÛÜ[HHˆÛ\ÜÏH™[\H‰È
-È
-›ØY[™Ê
-HÈ¶'6)ö,vbˆ6)öa6*¶+vavb¶a8 )ˆˆˆ¶av)È6`ö)öb¶a¶-6-öa6*6)ö*ˆŠH
-È	Ïİİ‰ÎÈ™]\›ÈBˆ˜\ˆÈHËœ›ÙXİÈ×NÂˆ˜\ˆœ™\ÚH™š[\Š[˜İ[ÛŠŠ^È™]\›ˆ‹œİ]\ÈOOH¶"²+öb¶+ô"HÈJNÂˆ[š[›™\’SHË›X\
-[˜İ[ÛŠ
-^ÂˆYˆ
-œİØÚÈOH[
-HÂˆ™]\›ˆˆˆ
-È\ØÊ›˜[YHˆŠH
-È	ÏİÛÛÜ[HˆÛ\ÜÏHÜİXˆ¶)öa6`öavb¶*H6av)È6av+v+ö+ö*v-
-6,¶b¶+ÈÛÙOœİØÚÏØÛÙOˆ6`Y]KšœÊOİİ‰ÎÂˆBˆ˜\ˆİØÚÈH[X™\ŠœİØÚÈ
-KZ[ˆH[X™\Š›Z[”İØÚÈ
-NÂˆ˜\ˆ]HHœ™\Ú™š[\Š[˜İ[ÛŠŠ^È™]\›ˆİš[™Ê‹œ›ÙXİˆŠHOOHİš[™Ê›˜[YHˆŠNÈJBˆœ™YXÙJ[˜İ[ÛŠKŠ^È™]\›ˆH
-È
-[X™\Š‹œ]JH
-NÈK
-NÂˆ˜\ˆ]˜Z[HİØÚÈH]NÂˆ˜\ˆÛH]˜Z[HÈ›İ]ˆˆ
-]˜Z[HZ[ˆÈ›İÈˆˆ›ÚÈŠNÂˆ˜\ˆXˆH]˜Z[HÈ¶+¶a6-Hˆˆ
-]˜Z[HZ[ˆÈ¶`¶,vb¶*6b¶+¶a6-Hˆˆ¶av,¶b¶)öaˆŠNÂˆ™]\›ˆˆˆ
-È\ØÊ›˜[YHˆŠH
-È	ÏİÛ\ÜÏH›[H‰È
-ÈË›[JİØÚÊH
-È	ÏİÛ\ÜÏH›[H‰È
-ÈË›[J]JH
-Âˆ	ÏİÛ\ÜÏH›[H‰È
-ÈË›[J]˜Z[
-H
-È	ÏØİÜ[ˆÛ\ÜÏHYÈ	È
-È
-ÛOOH›ÚÈˆÈ›ÚÈˆˆ
-ÛOOH›İ]ˆÈ˜˜Yˆˆ›™]ÈŠJH
-È	È‰È
-ÈXˆ
-ÈÜÜ[İİˆÂˆJKš›Ú[ŠˆŠH	ÏÛÛÜ[HHˆÛ\ÜÏH™[\H¶av)È6`ö)öb¶a¶-6ava¶*¶b6+6)ö*İİ‰ÎÂŸB‚‹Êˆ8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 6(ö,ö.v)ö,H6)öa6*¶b6-vb¶a8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 
-‹Â™[˜İ[Ûˆ[]™\RS
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Ø£Ø³Ø¹Ø§Ø± Ø§Ù„ØªÙˆØµÙŠÙ„ â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function deliveryHTML(){
+  return ''+
+  '<div class="pn-top"><div><h1>Ø£Ø³Ø¹Ø§Ø± Ø§Ù„ØªÙˆØµÙŠÙ„</h1><div class="sub">Ø§Ù„Ø«Ù…Ù† Ù„Ù„Ø¯Ø§Ø± / Ù„Ù„Ù…ÙƒØªØ¨ Ù„ÙƒÙ„ ÙˆÙ„Ø§ÙŠØ© â€” Ù…Ù† <code>data.js</code></div></div></div>'+
+  '<div class="card"><div class="tblwrap"><table>'+
+    '<thead><tr><th scope="col">#</th><th scope="col">Ø§Ù„ÙˆÙ„Ø§ÙŠØ©</th><th scope="col">Ù„Ù„Ø¯Ø§Ø±</th><th scope="col">Ù„Ù„Ù…ÙƒØªØ¨</th><th scope="col">Ø§Ù„Ø­Ø§Ù„Ø©</th></tr></thead>'+
+    '<tbody id="d-rows"></tbody>'+
+  '</table></div></div>'+
+  '<p class="note">Ø¨Ø¯Ù‘Ù„ Ø§Ù„Ø«Ù…Ù† Ù„ÙƒÙ„ ÙˆÙ„Ø§ÙŠØ© ÙÙŠ <code>data.js</code>:<br>'+
+  '<code>delivery: { home: 600, office: 450, byWilaya: { "16": { home: 400, office: 300 }, "33": { off: true } } }</code></p>';
+}
+function paintDelivery(){
+  var el = document.getElementById("d-rows"); if (!el) return;
+  var D = S.delivery || {};
+  var list = C.wilayas || [];
+  el.innerHTML = list.map(function(w){
+    var code = w[0], name = w[1];
+    var c = C.wcfg(code);
+    var off = c && (c.off === true || c.enabled === false);
+    var home = (c && typeof c.home === "number") ? c.home : D.home;
+    var office = (c && typeof c.office === "number") ? c.office : D.office;
+    return "<tr" + (off ? ' class="off"' : "") + "><td>" + code + '</td><td class="name">' + esc(name) +
+      '</td><td class="num">' + C.num(home) + '</td><td class="num">' + C.num(office) +
+      "</td><td>" + (off ? '<span class="tag bad">Ù…Ø®ÙÙŠ</span>' : '<span class="tag ok">Ù…ÙØ¹Ù‘Ù„</span>') + "</td></tr>";
+  }).join("") || '<tr><td colspan="5" class="empty">Ù…Ø§ ÙƒØ§ÙŠÙ†Ø´ ÙˆÙ„Ø§ÙŠØ§Øª</td></tr>';
+}
 
-^Âˆ™]\›ˆ	ÉÊÂˆ	Ï]ˆÛ\ÜÏHœ‹]Ü]O¶(ö,ö.v)ö,H6)öa6*¶b6-vb¶aÚO]ˆÛ\ÜÏHœİXˆ¶)öa6*öavaˆ6a6a6+ö)ö,HÈ6a6a6av`ö*¶*6a6`öa6b6a6)öb¶*H8 %6avaˆÛÙO™]KšœÏØÛÙOÙ]Ù]Ù]‰ÊÂˆ	Ï]ˆÛ\ÜÏH˜Ø\™]ˆÛ\ÜÏH›Ü˜\X›O‰ÊÂˆ	ÏXYØÛÜOH˜ÛÛˆÏİØÛÜOH˜ÛÛ¶)öa6b6a6)öb¶*OİØÛÜOH˜ÛÛ¶a6a6+ö)ö,OİØÛÜOH˜ÛÛ¶a6a6av`ö*¶*İØÛÜOH˜ÛÛ¶)öa6+v)öa6*OİİİXY‰ÊÂˆ	Ï›ÙHYH™\›İÜÈİ›ÙO‰ÊÂˆ	ÏİX›OÙ]Ù]‰ÊÂˆ	ÏÛ\ÜÏH››İH¶*6+ödva6)öa6*öavaˆ6a6`öa6b6a6)öb¶*H6`vbˆÛÙO™]KšœÏØÛÙOœ‰ÊÂˆ	ÏÛÙO™[]™\NˆÈÛYNˆŒÙ™šXÙNˆLUÚ[^XNˆÈŒMˆˆÈÛYNˆÙ™šXÙNˆÌKŒÌÈˆÈÙ™ˆYHHHOØÛÙOÜ‰ÎÂŸB™[˜İ[ÛˆZ[[]™\J
-^Âˆ˜\ˆ[HØİ[Y[™Ù][[Y[RY
-™\›İÜÈŠNÈYˆ
-Y[
-H™]\›Âˆ˜\ˆHË™[]™\HßNÂˆ˜\ˆ\İHËÚ[^X\È×NÂˆ[š[›™\’SH\İ›X\
-[˜İ[ÛŠÊ^Âˆ˜\ˆÛÙHHÖÌK˜[YHHÖÌWNÂˆ˜\ˆÈHËØÙ™ÊÛÙJNÂˆ˜\ˆÙ™ˆHÈ	‰ˆ
-Ë›Ù™ˆOOHYHË™[˜X›YOOH˜[ÙJNÂˆ˜\ˆÛYHH
-È	‰ˆ\[ÙˆËšÛYHOOH›[X™\ˆŠHÈËšÛYHˆšÛYNÂˆ˜\ˆÙ™šXÙHH
-È	‰ˆ\[ÙˆË›Ù™šXÙHOOH›[X™\ˆŠHÈË›Ù™šXÙHˆ›Ù™šXÙNÂˆ™]\›ˆˆˆ
-È
-Ù™ˆÈ	ÈÛ\ÜÏH›Ù™ˆ‰ÈˆˆŠH
-Èˆˆ
-ÈÛÙH
-È	ÏİÛ\ÜÏH›˜[YH‰È
-È\ØÊ˜[YJH
-Âˆ	ÏİÛ\ÜÏH›[H‰È
-ÈË›[JÛYJH
-È	ÏİÛ\ÜÏH›[H‰È
-ÈË›[JÙ™šXÙJH
-Âˆİˆˆ
-È
-Ù™ˆÈ	ÏÜ[ˆÛ\ÜÏHYÈ˜Y¶av+¶`vbÜÜ[‰Èˆ	ÏÜ[ˆÛ\ÜÏHYÈÚÈ¶av`v.vdvaÜÜ[‰ÊH
-ÈİİˆÂˆJKš›Ú[ŠˆŠH	ÏÛÛÜ[HHˆÛ\ÜÏH™[\H¶av)È6`ö)öb¶a¶-6b6a6)öb¶)ö*İİ‰ÎÂŸB‚‹Êˆ8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 6)öa6av)öa6b¶*H8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 8¥ 
-‹Â™[˜İ[Ûˆš[˜[˜ÙRS
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Ø§Ù„Ù…Ø§Ù„ÙŠØ© â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function financeHTML(){
+  return ''+
+  '<div class="pn-top"><div><h1>Ø§Ù„Ù…Ø§Ù„ÙŠØ©</h1><div class="sub" id="f-upd">â€”</div></div>'+
+  '<button type="button" class="btn" id="f-refresh">ØªØ­Ø¯ÙŠØ«</button></div>'+
+  '<section class="kpis" id="f-kpis" aria-label="Ù…Ø¤Ø´Ø±Ø§Øª Ø§Ù„Ù…Ø§Ù„ÙŠØ©"></section>'+
+  '<div class="card"><div class="tblwrap"><table>'+
+    '<thead><tr><th scope="col">Ø§Ù„Ù…Ù†ØªÙˆØ¬</th><th scope="col">Ø·Ù„Ø¨Ø§Øª</th><th scope="col">ÙƒÙ…ÙŠØ©</th><th scope="col">Ù…Ø¨ÙŠØ¹Ø§Øª (Ø¯Ø¬)</th><th scope="col">ØªÙƒÙ„ÙØ© Ø§Ù„Ù…Ù†ØªÙˆØ¬</th><th scope="col">Ø±Ø¨Ø­ ØªÙ‚Ø¯ÙŠØ±ÙŠ</th></tr></thead>'+
+    '<tbody id="f-rows"><tr><td colspan="6" class="empty">Ø¬Ø§Ø±ÙŠ Ø§Ù„ØªØ­Ù…ÙŠÙ„â€¦</td></tr></tbody>'+
+  '</table></div></div>'+
+  '<p class="note">ØªÙƒÙ„ÙØ© Ø§Ù„Ù…Ù†ØªÙˆØ¬ ØªØªÙƒØªØ¨ ÙÙŠ <code>data.js</code>: <code>cost: 2500</code> Ù„ÙƒÙ„ Ù…Ù†ØªÙˆØ¬ (Ø³Ø¹Ø± Ø§Ù„Ø´Ø±Ø§Ø¡).</p>';
+}
+function paintFinance(){
+  var up = document.getElementById("f-upd");
+  if (up) up.textContent = P.updatedTs() ? ("Ø¢Ø®Ø± ØªØ­Ø¯ÙŠØ«: " + clock(P.updatedTs()) + (P.cached() ? " Â· Ù…Ø­ÙÙˆØ¸" : "")) : (P.loading() ? "Ø¬Ø§Ø±ÙŠ Ø§Ù„ØªØ­Ù…ÙŠÙ„â€¦" : "â€”");
+  var D = rows();
+  var live = D.filter(function(r){ return r.status !== "Ù…Ù„ØºÙ‰"; });
+  var rev = sumTotal(D);
+  var k = document.getElementById("f-kpis");
+  if (k) k.innerHTML =
+    kpi("Ø§Ù„Ø·Ù„Ø¨Ø§Øª", D.length) +
+    kpi("Ø¬Ø¯ÙŠØ¯", countBy(D, "Ø¬Ø¯ÙŠØ¯")) +
+    kpi("Ù…Ø¤ÙƒØ¯", countBy(D, "Ù…Ø¤ÙƒØ¯")) +
+    kpi("Ø£ÙØ±Ø³Ù„", countBy(D, "Ø£ÙØ±Ø³Ù„")) +
+    kpi("Ø§Ù„Ù…Ø¨ÙŠØ¹Ø§Øª (Ø¨Ù„Ø§ Ù…Ù„ØºÙ‰)", C.num(rev) + ' <small>Ø¯Ø¬</small>');
+  var el = document.getElementById("f-rows"); if (!el) return;
+  if (!D.length) { el.innerHTML = '<tr><td colspan="6" class="empty">' + (P.loading() ? "Ø¬Ø§Ø±ÙŠ Ø§Ù„ØªØ­Ù…ÙŠÙ„â€¦" : "Ù…Ø§ ÙƒØ§ÙŠÙ†Ø´ Ø·Ù„Ø¨Ø§Øª") + '</td></tr>'; return; }
+  el.innerHTML = (S.products || []).map(function(p){
+    var mine = live.filter(function(r){ return String(r.product || "") === String(p.name || ""); });
+    var qty = mine.reduce(function(a, r){ return a + (Number(r.qty) || 0); }, 0);
+    var sales = mine.reduce(function(a, r){ return a + (Number(r.total) || 0); }, 0);
+    var cost = Number(p.cost || 0) * qty;
+    return "<tr><td>" + esc(p.name || "") + '</td><td class="num">' + mine.length + '</td><td class="num">' + C.num(qty) +
+      '</td><td class="num">' + C.num(sales) + '</td><td class="num">' + C.num(cost) +
+      '</td><td class="num"><b>' + C.num(sales - cost) + "</b></td></tr>";
+  }).join("") || '<tr><td colspan="6" class="empty">Ù…Ø§ ÙƒØ§ÙŠÙ†Ø´ Ù…Ù†ØªÙˆØ¬Ø§Øª</td></tr>';
+}
 
-^Âˆ™]\›ˆ	ÉÊÂˆ	Ï]ˆÛ\ÜÏHœ‹]Ü]O¶)öa6av)öa6b¶*OÚO]ˆÛ\ÜÏHœİXˆˆYH™‹]\¸ %Ù]Ù]‰ÊÂˆ	Ï]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH˜ˆˆYH™‹\™Yœ™\Ú¶*¶+v+öb¶*ÏØ]ÛÙ]‰ÊÂˆ	ÏÙXİ[ÛˆÛ\ÜÏHšÜ\ÈˆYH™‹ZÜ\Èˆ\šXK[X™[H¶av)6-6,v)ö*ˆ6)öa6av)öa6b¶*HÜÙXİ[Û‰ÊÂˆ	Ï]ˆÛ\ÜÏH˜Ø\™]ˆÛ\ÜÏH›Ü˜\X›O‰ÊÂˆ	ÏXYØÛÜOH˜ÛÛ¶)öa6ava¶*¶b6+İØÛÜOH˜ÛÛ¶-öa6*6)ö*İØÛÜOH˜ÛÛ¶`öavb¶*OİØÛÜOH˜ÛÛ¶av*6b¶.v)ö*ˆ
-6+ö+
-OİØÛÜOH˜ÛÛ¶*¶`öa6`v*H6)öa6ava¶*¶b6+İØÛÜOH˜ÛÛ¶,v*6+H6*¶`¶+öb¶,vbİİİXY‰ÊÂˆ	Ï›ÙHYH™‹\›İÜÈÛÛÜ[HˆˆÛ\ÜÏH™[\H¶+6)ö,vbˆ6)öa6*¶+vavb¶a8 )İİİ›ÙO‰ÊÂˆ	ÏİX›OÙ]Ù]‰ÊÂˆ	ÏÛ\ÜÏH››İH¶*¶`öa6`v*H6)öa6ava¶*¶b6+6*¶*¶`ö*¶*6`vbˆÛÙO™]KšœÏØÛÙOˆÛÙO˜ÛÜİˆLØÛÙOˆ6a6`öa6ava¶*¶b6+
-6,ö.v,H6)öa6-6,v)ö(JKÜ‰ÎÂŸB™[˜İ[ÛˆZ[š[˜[˜ÙJ
-^Âˆ˜\ˆ\HØİ[Y[™Ù][[Y[RY
-™‹]\ŠNÂˆYˆ
-\
-H\^ÛÛ[H\]YÊ
-HÈ
-¶(¶+¶,H6*¶+v+öb¶*³¢"²6Æö6²…çWFFVEG2‚’’²…æ66†VB‚’ò"+r˜]Šİ˜˜‹‚"¢""’’¢…æÆöF–ær‚’ò-ŠÍŠ}‹˜¢Š}˜MŠ­Šİ˜]˜­˜N(
-b"¢.(	B"“°¢f"BÒ&÷w2‚“°¢f"Æ—fRÒBæf–ÇFW"†gVæ7F–öâ‡"—²&WGW&â"ç7FGW2ÓÒ-˜]˜M‹­˜’#²Ò“°¢f"&WbÒ7VÕF÷FÂ„B“°¢f"²ÒFö7VÖVçBævWDVÆVÖVçD'”–B‚&bÖ·—2"“°¢–b†²’²æ–ææW$…DÔÂĞ¢·’‚-Š}˜M‹}˜MŠŠ}Š¢"ÂBæÆVæwF‚’°¢·’‚-ŠÍŠı˜­Šò"Â6÷VçD'’„BÂ-ŠÍŠı˜­Šı’"’’°¢·’‚-˜]ŠM˜=Šò"Â6÷VçD'’„BÂ-˜]ŠM˜=Šı’"’’°¢·’‚-Šı˜=‹=˜B"Â6÷VçD'’„BÂ-Šı˜=‹=ŠÒ"’’°¢·’‚-Š}˜M˜]Š˜­‹Š}Š¢Š˜MŠr˜]˜M‹­˜’’"Â2æçVÒ‡&Wb’²rÇ6ÖÆÃíŠıŠÃÂ÷6ÖÆÃâr“°¢f"VÂÒFö7VÖVçBævWDVÆVÖVçD'”–B‚&b×&÷w2"“²–b‚VÂ’&WGW&ã°¢–b‚BæÆVæwF‚’²VÂæ–ææW$…DÔÂÒsÇG#ãÇFB6öÇ7ãÒ#b"6Æ73Ò&V×G’#âr²…æÆöF–ær‚’ò-ŠÍŠ}‹˜¢Š}˜MŠ­Šİ˜]˜­˜N(
-b"¢-˜]Šr˜=Š}˜­˜m‹B‹}˜MŠŠ}Š¢"’²sÂ÷FCãÂ÷G#âs²&WGW&ã²Ğ¢VÂæ–ææW$…DÔÂÒ…2ç&öGV7G2ÇÂµÒ’æÖ†gVæ7F–öâ‡—°¢f"Ö–æRÒÆ—fRæf–ÇFW"†gVæ7F–öâ‡"—²&WGW&â7G&–ær‡"ç&öGV7BÇÂ""’ÓÓÒ7G&–ær‡ææÖRÇÂ""“²Ò“°¢f"G’ÒÖ–æRç&VGV6R†gVæ7F–öâ†Â"—²&WGW&â²„çVÖ&W"‡"çG’’ÇÂ“²ÒÂ“°¢f"6ÆW2ÒÖ–æRç&VGV6R†gVæ7F–öâ†Â"—²&WGW&â²„çVÖ&W"‡"çF÷FÂ’ÇÂ“²ÒÂ“°¢f"6÷7BÒçVÖ&W"‡æ6÷7BÇÂ’¢G“°¢&WGW&â#ÇG#ãÇFCâ"²W62‡ææÖRÇÂ""’²sÂ÷FCãÇFB6Æ73Ò&çVÒ#âr²Ö–æRæÆVæwF‚²sÂ÷FCãÇFB6Æ73Ò&çVÒ#âr²2æçVÒ‡G’’°¢sÂ÷FCãÇFB6Æ73Ò&çVÒ#âr²2æçVÒ‡6ÆW2’²sÂ÷FCãÇFB6Æ73Ò&çVÒ#âr²2æçVÒ†6÷7B’°¢sÂ÷FCãÇFB6Æ73Ò&çVÒ#ãÆ#âr²2æçVÒ‡6ÆW2Ò6÷7B’²#Âö#ãÂ÷FCãÂ÷G#â#°¢Ò’æ¦ö–â‚""’ÇÂsÇG#ãÇFB6öÇ7ãÒ#b"6Æ73Ò&V×G’#í˜]Šr˜=Š}˜­˜m‹B˜]˜mŠ­˜ŠÍŠ}Š£Â÷FCãÂ÷G#âs°§Ğ ¢ò¢)H)H)H)H)H)H)H)H)HŠ}˜MŠ=˜-‹=Š}˜R)H)H)H)H)H)H)H)H)H¢ğ¦gVæ7F–öâ6–FTÖWF‚—°¢f"VÂÒFö7VÖVçBævWDVÆVÖVçD'”–B‚'6–FUWB"“°¢–b‚VÂ’&WGW&ã°¢VÂçFW‡D6öçFVçBÒçWFFVEG2‚’ò‚-Š-Ší‹Š­ŠİŠı˜­Š³¢"²6Æö6²…çWFFVEG2‚’’²…æ66†VB‚’ò"+r˜]Šİ˜˜‹‚"¢""’²…æÆöF–ær‚’ò"+rŠÍŠ}‹˜¢Š}˜MŠ­ŠİŠı˜­Š¾(
-b"¢""’’¢…æÆöF–ær‚’ò-ŠÍŠ}‹˜¢Š}˜MŠ­Šİ˜]˜­˜N(
-b"¢.(	B"“°§Ğ¦gVæ7F–öâ6†÷r‡6V7F–öâ—°¢f"ÖÒ²&F6†&ö&Bæ‡FÖÂ#¢&÷&FW'2"Â'G&6²æ‡FÖÂ#¢'G&6²"Â'7Fö6²æ‡FÖÂ#¢'7Fö6²"Â&FVÆ—fW'’æ‡FÖÂ#¢&FVÆ—fW'’"Â&f–ææ6Ræ‡FÖÂ#¢&f–ææ6R"À¢&÷&FW'2#¢&÷&FW'2"Â'G&6²#¢'G&6²"Â'&öGV7G2#¢'&öGV7G2"Â'7Fö6²#¢'7Fö6²"Â&FVÆ—fW'’#¢&FVÆ—fW'’"Â&f–ææ6R#¢&f–ææ6R"Ó°¢6V7F–öâÒÖ·6V7F–öåÒÇÂ&÷&FW'2#°¢7FFRç6V7F–öâÒ6V7F–öã°¢f"bÒFö7VÖVçBævWDVÆVÖVçD'”–B‚'f–Wr"“°¢bæ6Æ74æÖRÒ'f–Wr"²‡6V7F–öâÓÓÒ&FVÆ—fW'’"ÇÂ6V7F–öâÓÓÒ'7Fö6²"ÇÂ6V7F–öâÓÓÒ&f–ææ6R"ò"æ'&÷r"¢""“°¢–b‡6V7F–öâÓÓÒ&÷&FW'2"ÇÂ6V7F–öâÓÓÒ'G&6²"’°¢bæ–ææW$…DÔÂÒsÆF—b–CÒ'â×&ö÷B#ãÂöF—câs°¢æÖ÷VçB†Fö7VÖVçBævWDVÆVÖVçD'”–B‚'â×&ö÷B"’Â²f–Ws¢6V7F–öâÂFö7C¢Fö7BÒ“°¢ÒVÇ6R–b‡6V7F–öâÓÓÒ'&öGV7G2"’°¢bæ–ææW$…DÔÂÒsÆF—b–CÒ'"×&ö÷B#ãÂöF—câs°¢v–æF÷rå$ôET5E2æÖ÷VçB†Fö7VÖVçBævWDVÆVÖVçD'”–B‚'"×&ö÷B"’Â²Fö7C¢Fö7BÒ“°¢ÒVÇ6R–b‡6V7F–öâÓÓÒ'7Fö6²"’°¢bæ–ææW$…DÔÂÒ7Fö6´…DÔÂ‚“²–çE7Fö6²‚“°¢f"6"ÒFö7VÖVçBævWDVÆVÖVçD'”–B‚'2×&Vg&W6‚"“²–b‡6"’6"æöæ6Æ–6²ÒgVæ7F–öâ‚—²æÆöB‡G'VR“²Ó°¢æVç7W&R‚“°¢ÒVÇ6R–b‡6V7F–öâÓÓÒ&FVÆ—fW'’"’°¢bæ–ææW$…DÔÂÒFVÆ—fW'”…DÔÂ‚“²–çDFVÆ—fW'’‚“°¢ÒVÇ6R–b‡6V7F–öâÓÓÒ&f–ææ6R"’°¢bæ–ææW$…DÔÂÒf–ææ6T…DÔÂ‚“²–çDf–ææ6R‚“°¢f"f"ÒFö7VÖVçBævWDVÆVÖVçD'”–B‚&b×&Vg&W6‚"“²–b†f"’f"æöæ6Æ–6²ÒgVæ7F–öâ‚—²æÆöB‡G'VR“²Ó°¢æVç7W&R‚“°¢Ğ¢Fö7VÖVçBçVW'•6VÆV7F÷$ÆÂ‚"6æb¶FF×5Ò"’æf÷$V6‚†gVæ7F–öâ†—²æ6Æ74Æ—7BçFövvÆR‚&öâ"ÂævWDGG&–'WFR‚&FF×2"’ÓÓÒ6V7F–öâ“²Ò“°¢G'’²†—7F÷'’ç&WÆ6U7FFR†çVÆÂÂ""Â#÷Ò"²Væ6öFUU$”6ö×öæVçB‡6V7F–öâ’“²Ò6F6‚†R—·Ğ¢6–FTÖWF‚“°§Ğ ¦–b…bbæöä6†ævR’°¢æöä6†ævR†gVæ7F–öâ‚—°¢6–FTÖWF‚“°¢–b‡7FFRç6V7F–öâÓÓÒ'7Fö6²"’–çE7Fö6²‚“°¢VÇ6R–b‡7FFRç6V7F–öâÓÓÒ&f–ææ6R"’–çDf–ææ6R‚“°¢Ò“°§Ğ ¦Fö7VÖVçBævWDVÆVÖVçD'”–B‚&æb"’æFDWfVçDÆ—7FVæW"‚&6Æ–6²"ÂgVæ7F–öâ†R—°¢f"ÒRçF&vWBæ6Æ÷6W7B‚&¶FF×5Ò"“²–b‚’&WGW&ã°¢Rç&WfVçDFVfVÇB‚“²6†÷r†ævWDGG&–'WFR‚&FF×2"’“°§Ò“° §6†÷r†æWrU$Å6V&6…&×2†Æö6F–öâç6V&6‚’ævWB‚'"’ÇÂ&÷&FW'2"“°§Ò’‚“°£Â÷67&—Cà£Ç67&—Cæ–b‚'6W'f–6Uv÷&¶W""–âæf–vF÷"—¶FDWfVçDÆ—7FVæW"‚&ÆöB"ÆgVæ7F–öâ‚—¶æf–vF÷"ç6W'f–6Uv÷&¶W"ç&Vv—7FW"‚'7ræ§2"’æ6F6‚†gVæ7F–öâ‚—·Ò—Ò—ÓÂ÷67&—Cà£Âö&öG“à£Âö‡FÖÃà
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Ø§Ù„Ø£Ù‚Ø³Ø§Ù… â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function sideMeta(){
+  var el = document.getElementById("sideUpd");
+  if (!el) return;
+  el.textContent = P.updatedTs() ? ("Ø¢Ø®Ø± ØªØ­Ø¯ÙŠØ«: " + clock(P.updatedTs()) + (P.cached() ? " Â· Ù…Ø­ÙÙˆØ¸" : "") + (P.loading() ? " Â· Ø¬Ø§Ø±ÙŠ Ø§Ù„ØªØ­Ø¯ÙŠØ«â€¦" : "")) : (P.loading() ? "Ø¬Ø§Ø±ÙŠ Ø§Ù„ØªØ­Ù…ÙŠÙ„â€¦" : "â€”");
+}
+function show(section){
+  var map = { "dashboard.html": "orders", "track.html": "track", "stock.html": "stock", "delivery.html": "delivery", "finance.html": "finance",
+    "orders": "orders", "track": "track", "products": "products", "stock": "stock", "delivery": "delivery", "finance": "finance" };
+  section = map[section] || "orders";
+  state.section = section;
+  var v = document.getElementById("view");
+  v.className = "view" + (section === "delivery" || section === "stock" || section === "finance" ? " narrow" : "");
+  if (section === "orders" || section === "track") {
+    v.innerHTML = '<div id="pn-root"></div>';
+    P.mount(document.getElementById("pn-root"), { view: section, toast: toast });
+  } else if (section === "products") {
+    v.innerHTML = '<div id="pr-root"></div>';
+    window.PRODUCTS.mount(document.getElementById("pr-root"), { toast: toast });
+  } else if (section === "stock") {
+    v.innerHTML = stockHTML(); paintStock();
+    var sb = document.getElementById("s-refresh"); if (sb) sb.onclick = function(){ P.load(true); };
+    P.ensure();
+  } else if (section === "delivery") {
+    v.innerHTML = deliveryHTML(); paintDelivery();
+  } else if (section === "finance") {
+    v.innerHTML = financeHTML(); paintFinance();
+    var fb = document.getElementById("f-refresh"); if (fb) fb.onclick = function(){ P.load(true); };
+    P.ensure();
+  }
+  document.querySelectorAll("#nav a[data-s]").forEach(function(a){ a.classList.toggle("on", a.getAttribute("data-s") === section); });
+  try { history.replaceState(null, "", "?p=" + encodeURIComponent(section)); } catch(e){}
+  sideMeta();
+}
+
+if (P && P.onChange) {
+  P.onChange(function(){
+    sideMeta();
+    if (state.section === "stock") paintStock();
+    else if (state.section === "finance") paintFinance();
+  });
+}
+
+document.getElementById("nav").addEventListener("click", function(e){
+  var a = e.target.closest("a[data-s]"); if (!a) return;
+  e.preventDefault(); show(a.getAttribute("data-s"));
+});
+
+show(new URLSearchParams(location.search).get("p") || "orders");
+})();
+</script>
+<script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
+</body>
+</html>
