@@ -13,6 +13,7 @@
   var RAW = "https://raw.githubusercontent.com/" + REPO.owner + "/" + REPO.repo + "/" + REPO.branch + "/" + REPO.path;
   var K = { token: "cod_gh_token", draft: "cod_products_draft_v1" };
   var HIDE_KEYS = ["images", "headline", "subtitle", "oldPrice", "sizes", "colors", "bullets", "description", "offers"];
+  var BLOCK_KEYS = ["head", "gallery", "price", "offers", "bullets", "desc", "delivery", "form", "more", "trust"];
   var HIDE_LABELS = {
     images: "الصور", headline: "العنوان الرئيسي", subtitle: "الوصف الفرعي",
     oldPrice: "الثمن القديم", sizes: "المقاسات", colors: "الألوان",
@@ -21,7 +22,9 @@
   var ORDER = ["id", "name", "headline", "subtitle", "price", "oldPrice", "currency", "images", "bullets", "description", "sizes", "colors", "offers", "stock", "minStock", "cost", "active", "hide"];
   var IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
-  var st = { root: null, toast: function () {}, draft: [], orig: [], dirty: false, busy: false, edit: null, editIdx: -1 };
+  var st = { root: null, setRoot: null, toast: function () {}, draft: [], orig: [], ui: null, origUi: null, dl: null, origDl: null,
+    hasProducts: false, hasUi: false, hasDl: false, dirty: false, busy: false, edit: null, editIdx: -1,
+    openId: null, blk: null, addEl: null };
 
   function lsGet(k, d) { try { var s = localStorage.getItem(k); return s ? JSON.parse(s) : d; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -40,7 +43,12 @@
     if (Array.isArray(v)) return "[" + v.map(stable).join(",") + "]";
     return "{" + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ":" + stable(v[k]); }).join(",") + "}";
   }
-  function isDirty() { return stable(st.draft) !== stable(st.orig); }
+  function isDirty() {
+    if (st.hasProducts && stable(st.draft) !== stable(st.orig)) return true;
+    if (st.hasUi && stable(st.ui) !== stable(st.origUi)) return true;
+    if (st.hasDl && stable(st.dl) !== stable(st.origDl)) return true;
+    return false;
+  }
 
   /* ───────── تنظيف المنتوج (شكل data.js) ───────── */
   function normalize(p) {
@@ -82,8 +90,39 @@
     if (p.active === false) o.active = false; else delete o.active;
 
     var h = {};
-    HIDE_KEYS.forEach(function (k) { if (p.hide && p.hide[k]) h[k] = true; });
+    if (p.hide && typeof p.hide === "object") {
+      Object.keys(p.hide).forEach(function (k) {
+        if (p.hide[k] && (HIDE_KEYS.indexOf(k) >= 0 || BLOCK_KEYS.indexOf(k) >= 0)) h[k] = true;
+      });
+    }
     if (Object.keys(h).length) o.hide = h; else delete o.hide;
+
+    /* سطور الصفحة (اللاندينغ) + العناصر المضافة */
+    var blocks = [];
+    if (Array.isArray(p.blocks)) {
+      p.blocks.forEach(function (b) {
+        if (!b || !b.id) return;
+        var x = { id: String(b.id), type: String(b.type || "text") };
+        if (x.type === "heading" || x.type === "text" || x.type === "button") x.text = String(b.text == null ? "" : b.text);
+        if (x.type === "image" || x.type === "button") x.url = String(b.url == null ? "" : b.url).trim();
+        if (x.type === "image") x.alt = String(b.alt == null ? "" : b.alt).trim();
+        if (x.type === "bullets") x.items = (Array.isArray(b.items) ? b.items : lines(b.items)).map(function (y) { return String(y == null ? "" : y).trim(); }).filter(Boolean);
+        if (b.on === false) x.on = false;
+        blocks.push(x);
+      });
+    }
+    var bid = {};
+    blocks.forEach(function (b) { bid[b.id] = 1; });
+    if (Array.isArray(p.layout) && p.layout.length) {
+      o.layout = p.layout.map(String).filter(function (k) {
+        if (IDENT.test(k) && k.charAt(0) !== "x") return true;
+        if (k.indexOf("x:") === 0) return !!bid[k.slice(2)];
+        return false;
+      });
+      if (!o.layout.length) delete o.layout;
+    } else delete o.layout;
+    if (blocks.length) o.blocks = blocks; else delete o.blocks;
+    if (p.cta && String(p.cta).trim()) o.cta = String(p.cta).trim(); else delete o.cta;
 
     if (!o.headline) delete o.headline;
     if (!o.subtitle) delete o.subtitle;
@@ -155,6 +194,86 @@
     return arr;
   }
 
+  /* ───────── قراءة/تبديل كامل كائن window.STORE (products + ui + delivery) ───────── */
+  function storeSpan(text) {
+    var i = text.indexOf("window.STORE");
+    if (i < 0) throw new Error("ما لقيتش window.STORE فـ data.js");
+    var open = text.indexOf("{", i);
+    if (open < 0) throw new Error("ما لقيتش { تاع STORE");
+    return { open: open, close: matchBracket(text, open) };
+  }
+  function extractStore(text) {
+    var sp = storeSpan(text);
+    var o = (new Function("return " + text.slice(sp.open, sp.close + 1)))();
+    return (o && typeof o === "object") ? o : {};
+  }
+  function skipStr(s, i) {
+    var q = s[i]; i++;
+    while (i < s.length) {
+      var ch = s[i];
+      if (ch === "\\") { i += 2; continue; }
+      if (ch === q) return i + 1;
+      i++;
+    }
+    return i;
+  }
+  function keySpans(text, open, close) {
+    var out = [], i = open + 1, depth = 0;
+    while (i < close) {
+      var ch = text[i], nx = text[i + 1];
+      if (ch === '"' || ch === "'" || ch === "`") { i = skipStr(text, i); continue; }
+      if (ch === "/" && nx === "/") { while (i < close && text[i] !== "\n") i++; continue; }
+      if (ch === "/" && nx === "*") { i += 2; while (i < close && !(text[i] === "*" && text[i + 1] === "/")) i++; i += 2; continue; }
+      if (ch === "{" || ch === "[" || ch === "(") { depth++; i++; continue; }
+      if (ch === "}" || ch === "]" || ch === ")") { depth--; i++; continue; }
+      if (depth === 0) {
+        var m = /^([A-Za-z_$][\w$]*)\s*:/.exec(text.slice(i, i + 80));
+        if (m) {
+          var kstart = i, key = m[1];
+          var vstart = i + m[0].length;
+          while (vstart < close && /\s/.test(text[vstart])) vstart++;
+          var vend, c0 = text[vstart];
+          if (c0 === "{" || c0 === "[") vend = matchBracket(text, vstart);
+          else if (c0 === '"' || c0 === "'" || c0 === "`") vend = skipStr(text, vstart) - 1;
+          else {
+            var j2 = vstart;
+            while (j2 < close) {
+              var cj = text[j2];
+              if (cj === "," || cj === "}") break;
+              j2++;
+            }
+            vend = j2 - 1;
+            while (vend > vstart && /\s/.test(text[vend])) vend--;
+          }
+          out.push({ key: key, kstart: kstart, vstart: vstart, vend: vend });
+          i = vend + 1;
+          continue;
+        }
+      }
+      i++;
+    }
+    return out;
+  }
+  function patchTop(text, key, valueLit) {
+    var sp = storeSpan(text);
+    var spans = keySpans(text, sp.open, sp.close);
+    for (var i = 0; i < spans.length; i++) {
+      if (spans[i].key === key) return text.slice(0, spans[i].vstart) + valueLit + text.slice(spans[i].vend + 1);
+    }
+    var ins = sp.close;
+    for (var j = 0; j < spans.length; j++) if (spans[j].key === "products") { ins = spans[j].kstart; break; }
+    if (ins === sp.close) return text.slice(0, ins) + "\n  " + key + ": " + valueLit + "\n" + text.slice(ins);
+    return text.slice(0, ins) + key + ": " + valueLit + ",\n  " + text.slice(ins);
+  }
+  function patchStore(text, patch) {
+    var out = text;
+    if (patch.ui) out = patchTop(out, "ui", lit(patch.ui, 1));
+    if (patch.delivery) out = patchTop(out, "delivery", lit(patch.delivery, 1));
+    if (patch.products) out = patchTop(out, "products", productsLiteral(patch.products));
+    try { new Function("window", out); } catch (e) { throw new Error("data.js الجديد فيه غلطة: " + e.message); }
+    return out;
+  }
+
   /* ───────── base64 (UTF-8) ───────── */
   function b64enc(s) {
     var bytes = new TextEncoder().encode(s), bin = "", CH = 0x8000;
@@ -212,7 +331,7 @@
     return '' +
       '<div class="pn-top"><div><h1>المنتجات</h1><div class="sub" id="pr-sub">—</div></div>' +
         '<div class="pn-topbtns">' +
-          '<button type="button" class="btn primary" data-b="add">+ منتوج جديد</button>' +
+          '<button type="button" class="btn primary" data-b="add">+ زيد منتوج</button>' +
           '<button type="button" class="btn" data-b="reload">تحديث من GitHub</button>' +
           '<button type="button" class="btn" id="pr-gh" data-b="gh">ربط GitHub</button>' +
         '</div></div>' +
@@ -226,7 +345,7 @@
         '</tr></thead>' +
         '<tbody id="pr-rows"></tbody>' +
       '</table></div></div>' +
-      '<p class="note">كل تعديل يتحفظ فـ <code>store/data.js</code> فـ GitHub — «حفظ و نشر» يكتب الملف مباشرة، و المتجر يتبدّل من بعد (~دقيقة). المفاتيح «يبان / مخفي» تتحكم واش تشوف الخانة الزبون.</p>' +
+      '<p class="note">كل تعديل يتحفظ فـ <code>store/data.js</code> فـ GitHub — «حفظ و نشر» يكتب الملف مباشرة، و المتجر يتبدّل من بعد (~دقيقة). «📄 السطور» تفتح محرّر صفحة المنتوج: 👁 يبان/يخفى · ↑↓ ترتيب · ✏️ تعديل · 🗑 حذف · «+ زيد عنصر».</p>' +
       '<div class="pr-savebar" id="pr-savebar" hidden><div><span id="pr-sbmsg">عندك تغييرات ما تنشرت</span>' +
         '<button type="button" class="btn primary" id="pr-pub" data-b="publish">حفظ و نشر</button>' +
         '<button type="button" class="btn" data-b="discard">تراجع</button></div></div>' +
@@ -256,13 +375,17 @@
       '<td class="num">' + (p.stock === undefined ? "—" : num(p.stock)) + (p.minStock !== undefined ? '<div class="sub">أدنى: ' + num(p.minStock) + "</div>" : "") + "</td>" +
       '<td class="num">' + (p.cost === undefined ? "—" : num(p.cost)) + "</td>" +
       '<td><button type="button" class="sw' + (active ? " on" : "") + '" data-tg="__active" data-i="' + i + '" aria-pressed="' + (active ? "true" : "false") + '">' + (active ? "يبان" : "مخفي") + "</button></td>" +
-      '<td><div class="pr-acts"><button type="button" class="btn mini" data-edit="' + i + '">تعديل</button><button type="button" class="btn mini" data-dup="' + i + '">نسخ</button><button type="button" class="btn mini bad" data-del="' + i + '">حذف</button></div></td>' +
+      '<td><div class="pr-acts"><button type="button" class="btn mini" data-lines="' + i + '">📄 السطور</button><button type="button" class="btn mini" data-edit="' + i + '">تعديل</button><button type="button" class="btn mini" data-dup="' + i + '">نسخ</button><button type="button" class="btn mini bad" data-del="' + i + '">حذف</button></div></td>' +
       "</tr>";
   }
 
   function paint() {
-    var r = st.root; if (!r) return;
     st.dirty = isDirty();
+    if (st.root && st.root.isConnected) paintProducts();
+    if (st.setRoot && st.setRoot.isConnected) paintSettings();
+  }
+
+  function paintProducts() {
     var total = st.draft.length, act = 0, hidden = 0, noStock = 0;
     st.draft.forEach(function (p) { if (p.active !== false) act++; else hidden++; if (p.stock === undefined) noStock++; });
     var k = el("pr-kpis");
@@ -274,9 +397,365 @@
     var sub = el("pr-sub");
     if (sub) sub.textContent = total + " منتوجات · الترتيب هنا كيما يبان فالمتجر · من data.js";
     var body = el("pr-rows");
-    if (body) body.innerHTML = st.draft.map(function (p, i) { return rowHTML(p, i, total); }).join("") || '<tr><td colspan="12" class="empty">ما كاينش منتوجات — دوس «+ منتوج جديد»</td></tr>';
+    if (body) body.innerHTML = st.draft.map(function (p, i) { return rowHTML(p, i, total) + (st.openId === p.id ? editorRowHTML(p, i) : ""); }).join("") || '<tr><td colspan="12" class="empty">ما كاينش منتوجات — دوس «+ زيد منتوج»</td></tr>';
     var bar = el("pr-savebar"); if (bar) bar.hidden = !st.dirty;
     var gh = el("pr-gh"); if (gh) gh.textContent = token() ? "GitHub: مربوط ✓" : "ربط GitHub";
+    var sb = el("pr-sbmsg"); if (sb && st.dirty) sb.textContent = dirtyLabel();
+  }
+
+  function dirtyLabel() {
+    var n = 0;
+    if (st.hasProducts && stable(st.draft) !== stable(st.orig)) n++;
+    if (st.hasUi && stable(st.ui) !== stable(st.origUi)) n++;
+    if (st.hasDl && stable(st.dl) !== stable(st.origDl)) n++;
+    return n > 1 ? "عندك تغييرات ما تنشرت (" + n + " أقسام)" : "عندك تغييرات ما تنشرت";
+  }
+
+  /* ───────── محرّر سطور صفحة المنتوج / اللاندينغ ───────── */
+  var BLOCKS = [
+    { k: "head", l: "العنوان", i: "📝" },
+    { k: "gallery", l: "الصور", i: "🖼️" },
+    { k: "price", l: "الثمن", i: "🏷️" },
+    { k: "offers", l: "العروض", i: "🎁" },
+    { k: "bullets", l: "النقاط", i: "✅" },
+    { k: "desc", l: "الوصف", i: "📄" },
+    { k: "delivery", l: "التوصيل", i: "🚚" },
+    { k: "form", l: "الفورم", i: "🧾" },
+    { k: "more", l: "المنتجات الأخرى", i: "🛍️" },
+    { k: "trust", l: "بطاقات الثقة", i: "🛡️" }
+  ];
+  var XTYPES = [
+    { t: "heading", l: "عنوان", i: "🔠" },
+    { t: "text", l: "نص", i: "📄" },
+    { t: "image", l: "صورة", i: "🖼️" },
+    { t: "bullets", l: "نقاط", i: "✅" },
+    { t: "button", l: "زر", i: "🔘" }
+  ];
+  function blockMeta(k) { for (var i = 0; i < BLOCKS.length; i++) if (BLOCKS[i].k === k) return BLOCKS[i]; return null; }
+  function xMeta(t) { for (var i = 0; i < XTYPES.length; i++) if (XTYPES[i].t === t) return XTYPES[i]; return null; }
+  function baseLanding() {
+    var u = st.ui || (window.STORE && window.STORE.ui) || {};
+    return (u.landing && u.landing.length) ? u.landing.slice() : ["head", "gallery", "price", "offers", "bullets", "desc", "delivery", "form", "more"];
+  }
+  function findBlock(p, id) { var b = (p && p.blocks) || []; for (var i = 0; i < b.length; i++) if (b[i] && String(b[i].id) === String(id)) return b[i]; return null; }
+  function layoutShow(p) {
+    var L = (p && Array.isArray(p.layout) && p.layout.length) ? p.layout : baseLanding();
+    return L.map(String).filter(function (k) { return blockMeta(k) || (k.indexOf("x:") === 0 && !!findBlock(p, k.slice(2))); });
+  }
+  function ensureLayout(p) {
+    if (!Array.isArray(p.layout) || !p.layout.length) p.layout = layoutShow(p).slice();
+    return p.layout;
+  }
+  function blockOn(p, k) {
+    if (k.indexOf("x:") === 0) { var b = findBlock(p, k.slice(2)); return !!(b && b.on !== false); }
+    return !(p.hide && p.hide[k]);
+  }
+  function blockSummary(p, k) {
+    if (k.indexOf("x:") === 0) {
+      var b = findBlock(p, k.slice(2)); if (!b) return "";
+      if (b.type === "heading" || b.type === "text") return String(b.text || "") || "—";
+      if (b.type === "image") return String(b.url || "") || "بلا صورة";
+      if (b.type === "bullets") return (b.items || []).join(" · ") || "—";
+      if (b.type === "button") return String(b.text || "") + (b.url ? " → " + b.url : "");
+      return "";
+    }
+    if (k === "head") return [p.headline, p.subtitle].filter(Boolean).join(" — ") || p.name || "";
+    if (k === "gallery") return (p.images || []).length ? ((p.images || []).length + " صور") : "بلا صور";
+    if (k === "price") return num(p.price) + " " + (p.currency || "دج") + (p.oldPrice ? " (كان " + num(p.oldPrice) + ")" : "");
+    if (k === "offers") return (p.offers || []).map(function (o) { return o.qty + "×" + num(o.price); }).join(" · ") || "بلا عروض";
+    if (k === "bullets") return (p.bullets || []).slice(0, 3).join(" · ") || "—";
+    if (k === "desc") return String(p.description || "").replace(/\s+/g, " ").slice(0, 80) || "—";
+    if (k === "delivery") { var d = st.dl || {}; return "للدار " + num(d.home == null ? 0 : d.home) + " · للمكتب " + num(d.office == null ? 0 : d.office); }
+    if (k === "form") return "زر: " + (p.cta || "🛒 اطلب الآن");
+    if (k === "more") return "المنتجات الأخرى";
+    if (k === "trust") return "3 بطاقات ثقة";
+    return "";
+  }
+  function editorRowHTML(p, i) {
+    var L = layoutShow(p);
+    var lines = L.map(function (k, j) {
+      var isX = k.indexOf("x:") === 0;
+      var xb = isX ? findBlock(p, k.slice(2)) : null;
+      var m = blockMeta(k), xm = xb ? xMeta(xb.type) : null;
+      var label = xb ? ((xm ? xm.i + " " + xm.l : "عنصر") + (xb.text ? " — " + String(xb.text).slice(0, 28) : "")) : (m ? m.i + " " + m.l : k);
+      var on = blockOn(p, k);
+      return '<div class="pr-line' + (on ? "" : " off") + '" data-k="' + esc(k) + '">' +
+        '<button type="button" class="pr-ic eye' + (on ? " on" : "") + '" data-eye="' + esc(k) + '" data-i="' + i + '" aria-pressed="' + (on ? "true" : "false") + '" title="' + (on ? "يبان للزبون — دوس باش يختفي" : "مخفي — دوس باش يبان") + '">👁</button>' +
+        '<div class="pr-lmain"><b>' + esc(label) + '</b><small>' + esc(blockSummary(p, k)) + '</small></div>' +
+        '<div class="pr-lbtns">' +
+          '<button type="button" data-mvb="up" data-k="' + esc(k) + '" data-i="' + i + '" aria-label="طلع"' + (j === 0 ? " disabled" : "") + '>↑</button>' +
+          '<button type="button" data-mvb="down" data-k="' + esc(k) + '" data-i="' + i + '" aria-label="نزّل"' + (j === L.length - 1 ? " disabled" : "") + '>↓</button>' +
+          '<button type="button" data-editb="' + esc(k) + '" data-i="' + i + '" aria-label="تعديل">✏️</button>' +
+          '<button type="button" class="del" data-delb="' + esc(k) + '" data-i="' + i + '" aria-label="حذف">🗑</button>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+    var missing = BLOCKS.filter(function (b) { return L.indexOf(b.k) < 0; });
+    return '<tr class="pr-edrow"><td colspan="12"><div class="pr-ed">' +
+      '<div class="pr-ed-h"><b>📄 سطور صفحة «' + esc(p.name || "") + '»</b>' +
+        '<button type="button" class="btn mini primary" data-addel="' + i + '">+ زيد عنصر</button></div>' +
+      '<div class="pr-lines">' + (lines || '<p class="sub">ما كاينش عناصر — دوس «+ زيد عنصر»</p>') + '</div>' +
+      (missing.length ? '<p class="sub pr-ednote">أقسام محيّدة: ' + missing.map(function (b) { return esc(b.l); }).join(" · ") + ' — ترجعهم من «+ زيد عنصر».</p>' : "") +
+      '<p class="sub pr-ednote">👁 يبان/يخفى · ↑ ↓ الترتيب · ✏️ تعديل · 🗑 حذف — كلشي كيتحفظ بـ«حفظ و نشر».</p>' +
+    '</div></td></tr>';
+  }
+  function toggleBlock(p, k) {
+    if (k.indexOf("x:") === 0) { var xb = findBlock(p, k.slice(2)); if (!xb) return; xb.on = (xb.on === false); }
+    else { p.hide = p.hide || {}; if (p.hide[k]) delete p.hide[k]; else p.hide[k] = true; }
+    touch(); paint();
+  }
+  function moveBlock(p, k, dir) {
+    var L = ensureLayout(p);
+    var j = L.indexOf(k); if (j < 0) return;
+    var t = j + dir; if (t < 0 || t >= L.length) return;
+    L[j] = L[t]; L[t] = k;
+    touch(); paint();
+  }
+  function delBlock(p, k) {
+    var L = ensureLayout(p);
+    if (k.indexOf("x:") === 0) {
+      if (!confirm("تحذف العنصر من الصفحة؟")) return;
+      var id = k.slice(2);
+      p.blocks = (p.blocks || []).filter(function (b) { return String(b.id) !== String(id); });
+      p.layout = L.filter(function (x) { return x !== k; });
+      if (!p.blocks.length) delete p.blocks;
+    } else {
+      p.layout = L.filter(function (x) { return x !== k; });
+    }
+    touch(); paint();
+  }
+  function addBuilt(i, k) {
+    var p = st.draft[i]; if (!p) return;
+    var L = ensureLayout(p);
+    if (L.indexOf(k) < 0) L.push(k);
+    if (p.hide && p.hide[k]) delete p.hide[k];
+    touch(); paint(); st.toast("تزاد «" + (blockMeta(k) ? blockMeta(k).l : k) + "»");
+  }
+  function addCustom(i, type) {
+    var p = st.draft[i]; if (!p) return;
+    var id = "b" + Date.now().toString(36).slice(-4) + Math.floor(Math.random() * 90 + 10);
+    var b = { id: id, type: type, on: true };
+    if (type === "heading" || type === "text") b.text = "";
+    else if (type === "image") { b.url = ""; b.alt = ""; }
+    else if (type === "bullets") b.items = [];
+    else if (type === "button") { b.text = "اطلب الآن"; b.url = ""; }
+    p.blocks = p.blocks || []; p.blocks.push(b);
+    var L = ensureLayout(p); L.push("x:" + id);
+    st.addEl = null;
+    touch(); paint();
+    openBlockEdit(i, "x:" + id);
+  }
+
+  /* نافذة «زيد عنصر» */
+  function openAddEl(i) {
+    var p = st.draft[i]; if (!p) return;
+    var box = el("pr-modal"); if (!box) return;
+    var L = layoutShow(p);
+    var miss = BLOCKS.filter(function (b) { return L.indexOf(b.k) < 0; });
+    st.addEl = i; st.blk = null; st.edit = null;
+    box.innerHTML = '<div class="pr-mask"><div class="pr-modal pr-modal-sm" role="dialog" aria-modal="true" aria-labelledby="ae-h">' +
+      '<div class="pr-mhd"><h2 id="ae-h">زيد عنصر</h2><button type="button" class="btn mini" data-b="ae-close">إغلاق</button></div>' +
+      '<div class="pr-sec"><h3>عناصر جديدة</h3><div class="pr-addgrid">' +
+        XTYPES.map(function (x) { return '<button type="button" class="pr-addbtn" data-addtype="' + x.t + '" data-i="' + i + '">' + x.i + " " + x.l + "</button>"; }).join("") +
+      '</div></div>' +
+      (miss.length ? '<div class="pr-sec"><h3>أقسام جاهزة (ترجع للصفحة)</h3><div class="pr-addgrid">' +
+        miss.map(function (b) { return '<button type="button" class="pr-addbtn" data-addblk="' + b.k + '" data-i="' + i + '">' + b.i + " " + b.l + "</button>"; }).join("") +
+      '</div></div>' : "") +
+      '</div></div>';
+  }
+  function closeBox() {
+    st.blk = null; st.addEl = null;
+    var b = el("pr-modal"); if (b) b.innerHTML = "";
+  }
+
+  /* نافذة تعديل عنصر */
+  function setBlErr(m) { var e = el("bl-err"); if (e) { e.textContent = m; e.hidden = false; } }
+  function openBlockEdit(i, k) {
+    var p = st.draft[i]; if (!p) return;
+    st.blk = { i: i, k: k }; st.addEl = null;
+    paintBlockModal();
+  }
+  function paintBlockModal() {
+    var box = el("pr-modal"); var b = st.blk;
+    if (!box) return;
+    if (!b) { box.innerHTML = ""; return; }
+    var p = st.draft[b.i], k = b.k, body = "", title = "";
+    if (k.indexOf("x:") === 0) {
+      var xb = findBlock(p, k.slice(2)); if (!xb) { closeBox(); return; }
+      var xm = xMeta(xb.type);
+      title = "تعديل: " + (xm ? xm.l : "عنصر");
+      if (xb.type === "heading" || xb.type === "text")
+        body = '<div class="pr-f full"><label for="b-text">النص</label><input id="b-text" value="' + esc(xb.text || "") + '"></div>';
+      else if (xb.type === "image")
+        body = '<div class="pr-f full"><label for="b-url">رابط الصورة</label><input id="b-url" dir="ltr" value="' + esc(xb.url || "") + '"></div>' +
+               '<div class="pr-f full"><label for="b-alt">نص بديل (alt)</label><input id="b-alt" value="' + esc(xb.alt || "") + '"></div>';
+      else if (xb.type === "bullets")
+        body = '<div class="pr-f full"><label for="b-items">النقاط — سطر لكل واحدة</label><textarea id="b-items">' + esc((xb.items || []).join("\n")) + '</textarea></div>';
+      else if (xb.type === "button")
+        body = '<div class="pr-f"><label for="b-text">نص الزر</label><input id="b-text" value="' + esc(xb.text || "") + '"></div>' +
+               '<div class="pr-f"><label for="b-url">الرابط (فارغ = يهبط للفورم)</label><input id="b-url" dir="ltr" value="' + esc(xb.url || "") + '"></div>';
+    } else if (k === "head") {
+      title = "تعديل: العنوان";
+      body = '<div class="pr-f full"><label for="b-headline">العنوان الرئيسي</label><input id="b-headline" value="' + esc(p.headline || "") + '"></div>' +
+             '<div class="pr-f full"><label for="b-subtitle">الوصف الفرعي</label><input id="b-subtitle" value="' + esc(p.subtitle || "") + '"></div>';
+    } else if (k === "gallery") {
+      title = "تعديل: الصور";
+      body = '<div class="pr-f full"><label for="b-images">روابط الصور — رابط فكل سطر</label><textarea id="b-images" dir="ltr">' + esc((p.images || []).join("\n")) + '</textarea></div>';
+    } else if (k === "price") {
+      title = "تعديل: الثمن";
+      body = '<div class="pr-f"><label for="b-price">الثمن</label><input id="b-price" type="number" inputmode="decimal" value="' + esc(p.price == null ? "" : p.price) + '"></div>' +
+             '<div class="pr-f"><label for="b-old">الثمن القديم</label><input id="b-old" type="number" inputmode="decimal" value="' + esc(p.oldPrice == null ? "" : p.oldPrice) + '"></div>' +
+             '<div class="pr-f"><label for="b-cur">العملة</label><input id="b-cur" value="' + esc(p.currency || "دج") + '"></div>';
+    } else if (k === "offers") {
+      openEdit(b.i); return;
+    } else if (k === "bullets") {
+      title = "تعديل: النقاط";
+      body = '<div class="pr-f full"><label for="b-bullets">سطر لكل نقطة</label><textarea id="b-bullets">' + esc((p.bullets || []).join("\n")) + '</textarea></div>';
+    } else if (k === "desc") {
+      title = "تعديل: الوصف";
+      body = '<div class="pr-f full"><label for="b-desc">الوصف</label><textarea id="b-desc" rows="5">' + esc(p.description || "") + '</textarea></div>';
+    } else if (k === "delivery") {
+      title = "تعديل: التوصيل";
+      var d = st.dl || {};
+      body = '<div class="pr-f"><label for="b-dhome">للدار (دج)</label><input id="b-dhome" type="number" inputmode="decimal" value="' + esc(d.home == null ? "" : d.home) + '"></div>' +
+             '<div class="pr-f"><label for="b-doffice">للمكتب (دج)</label><input id="b-doffice" type="number" inputmode="decimal" value="' + esc(d.office == null ? "" : d.office) + '"></div>' +
+             '<div class="pr-f"><label for="b-dfree">توصيل بلاش من (0 = بلا)</label><input id="b-dfree" type="number" inputmode="decimal" value="' + esc(d.freeFrom || 0) + '"></div>';
+    } else if (k === "form") {
+      title = "تعديل: الفورم";
+      body = '<div class="pr-f full"><label for="b-cta">نص زر الشراء</label><input id="b-cta" value="' + esc(p.cta || "🛒 اطلب الآن") + '"></div>';
+    } else {
+      closeBox(); st.toast("هاد العنصر ما عندوش إعدادات — يتبدّل من بلاصة أخرى"); return;
+    }
+    box.innerHTML = '<div class="pr-mask"><div class="pr-modal pr-modal-sm" role="dialog" aria-modal="true" aria-labelledby="bl-h">' +
+      '<div class="pr-mhd"><h2 id="bl-h">' + esc(title) + '</h2><button type="button" class="btn mini" data-b="bl-close">إغلاق</button></div>' +
+      '<div class="pr-grid">' + body + '</div>' +
+      '<div class="pr-err" id="bl-err" hidden></div>' +
+      '<div class="pr-mfoot"><button type="button" class="btn primary" data-b="bl-save">حفظ</button><button type="button" class="btn" data-b="bl-close">إلغاء</button></div>' +
+    '</div></div>';
+    var f = box.querySelector("input,textarea"); if (f) { try { f.focus(); } catch (e) {} }
+  }
+  function saveBlock() {
+    var b = st.blk; if (!b) return;
+    var p = st.draft[b.i], k = b.k;
+    function v(id) { var x = el(id); return x ? x.value : ""; }
+    if (k.indexOf("x:") === 0) {
+      var xb = findBlock(p, k.slice(2)); if (!xb) return;
+      if (xb.type === "heading" || xb.type === "text") xb.text = v("b-text").trim();
+      else if (xb.type === "image") { xb.url = v("b-url").trim(); xb.alt = v("b-alt").trim(); }
+      else if (xb.type === "bullets") xb.items = lines(v("b-items"));
+      else if (xb.type === "button") { xb.text = v("b-text").trim() || "اطلب الآن"; xb.url = v("b-url").trim(); }
+    } else if (k === "head") { p.headline = v("b-headline").trim(); p.subtitle = v("b-subtitle").trim(); }
+    else if (k === "gallery") p.images = lines(v("b-images"));
+    else if (k === "price") {
+      var pr = toNum(v("b-price")); if (!(pr > 0)) { setBlErr("حط ثمن صحيح"); return; }
+      p.price = pr;
+      var old = toNumOrNull(v("b-old")); if (old !== null) p.oldPrice = old; else delete p.oldPrice;
+      p.currency = v("b-cur").trim() || "دج";
+    }
+    else if (k === "bullets") p.bullets = lines(v("b-bullets"));
+    else if (k === "desc") p.description = v("b-desc");
+    else if (k === "delivery") { st.dl = st.dl || {}; st.dl.home = toNum(v("b-dhome")); st.dl.office = toNum(v("b-doffice")); st.dl.freeFrom = toNum(v("b-dfree")); st.hasDl = true; }
+    else if (k === "form") { var c = v("b-cta").trim(); if (c) p.cta = c; else delete p.cta; }
+    closeBox(); touch(); paint(); st.toast("تحفظ — دوس «حفظ و نشر»");
+  }
+
+  /* ───────── إعدادات الواجهة (الشريط المتحرك و التوب بار و التوصيل العام) ───────── */
+  function swSetting(id, label, on) {
+    return '<label class="pr-tg"><input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + '> ' + esc(label) + '</label>';
+  }
+  function uiClean() {
+    var u = clone(st.ui || {});
+    u.marquee = (u.marquee || []).map(function (x) { return String(x == null ? "" : x).trim(); }).filter(Boolean);
+    if (u.marqueeOn === undefined) u.marqueeOn = true;
+    return u;
+  }
+  function settingsHTML() {
+    var u = st.ui || {};
+    var marqOn = u.marqueeOn !== false;
+    var texts = (u.marquee && u.marquee.length) ? u.marquee : [];
+    var d = st.dl || {};
+    function sel(id, val, opts) {
+      return '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (val === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>';
+    }
+    return '' +
+      '<div class="pn-top"><div><h1>إعدادات الواجهة</h1><div class="sub">الشريط المتحرك، التوب بار، التوصيل — من data.js</div></div>' +
+        '<div class="pn-topbtns"><button type="button" class="btn" data-b="reload">تحديث من GitHub</button>' +
+        '<button type="button" class="btn" id="pr-gh" data-b="gh">' + (token() ? "GitHub: مربوط ✓" : "ربط GitHub") + '</button></div></div>' +
+      '<div class="set-card">' +
+        '<div class="set-h"><div><b>🎞️ الشريط المتحرك</b><small>الشريط اللي يدور فوق فالمتجر — نص ولا أكثر يتناوبو</small></div>' +
+          '<button type="button" class="sw' + (marqOn ? " on" : "") + '" data-b="marq-toggle" aria-pressed="' + (marqOn ? "true" : "false") + '">' + (marqOn ? "مفعّل" : "مطفي") + '</button></div>' +
+        '<div class="set-list" id="set-marq">' +
+          (texts.length ? texts.map(function (t, i) {
+            return '<div class="set-item"><span class="set-num">' + (i + 1) + '</span>' +
+              '<input data-marq="' + i + '" value="' + esc(t) + '" placeholder="نص الشريط…" aria-label="نص الشريط ' + (i + 1) + '">' +
+              '<button type="button" class="pr-del" data-b="marq-del" data-i="' + i + '" aria-label="حذف النص">🗑</button></div>';
+          }).join("") : '<p class="sub">ما كاينش نصوص — زيد واحد.</p>') +
+        '</div>' +
+        '<button type="button" class="btn mini" data-b="marq-add">+ زيد نص</button>' +
+        '<p class="sub set-note">كي تطفي المفتاح الشريط يختفي كامل من المتجر.</p>' +
+      '</div>' +
+      '<div class="set-card">' +
+        '<div class="set-h"><div><b>🏷️ التوب بار و الشكل</b></div></div>' +
+        '<div class="pr-grid">' +
+          '<div class="pr-f"><label for="s-pos">بلاصة اسم المتجر</label>' + sel("s-pos", u.brandPos || "center", [["center", "وسط"], ["right", "يمين"], ["left", "يسار"]]) + '</div>' +
+          '<div class="pr-f"><label for="s-logo">اللوغو (اسم الملف ولا رابط)</label><input id="s-logo" dir="ltr" value="' + esc(u.logo || "") + '" placeholder="logo-bhb.png"></div>' +
+          '<div class="pr-f"><label for="s-align">محاذاة العنوان</label>' + sel("s-align", u.align || "center", [["center", "وسط"], ["right", "يمين"], ["left", "يسار"]]) + '</div>' +
+          '<div class="pr-f"><label for="s-anim">حركة زر الشراء</label>' + sel("s-anim", u.buyAnim || "shine", [["shine", "لمعان"], ["pulse", "نبض"], ["bounce", "خفيف"], ["none", "بلا حركة"]]) + '</div>' +
+        '</div>' +
+        '<div class="set-tgs">' +
+          swSetting("s-single", "كلشي فصفحة وحدة (بلا انتقال بين الصفحات)", u.singlePage !== false) +
+          swSetting("s-qty", "زر الكمية (+/−)", u.qtyStepper !== false) +
+          swSetting("s-sticky", "الشريط السفلي الثابت (المجموع + اطلب الآن)", u.stickyBar !== false) +
+        '</div>' +
+      '</div>' +
+      '<div class="set-card">' +
+        '<div class="set-h"><div><b>🚚 التوصيل (العام)</b><small>لكل ولاية من قسم «أسعار التوصيل»</small></div></div>' +
+        '<div class="pr-grid">' +
+          '<div class="pr-f"><label for="s-dhome">للدار (دج)</label><input id="s-dhome" type="number" inputmode="decimal" value="' + esc(d.home == null ? 600 : d.home) + '"></div>' +
+          '<div class="pr-f"><label for="s-doffice">للمكتب (دج)</label><input id="s-doffice" type="number" inputmode="decimal" value="' + esc(d.office == null ? 450 : d.office) + '"></div>' +
+          '<div class="pr-f"><label for="s-dfree">توصيل بلاش من (0 = بلا)</label><input id="s-dfree" type="number" inputmode="decimal" value="' + esc(d.freeFrom || 0) + '"></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="pr-savebar" id="pr-savebar" hidden><div><span id="pr-sbmsg">عندك تغييرات ما تنشرت</span>' +
+        '<button type="button" class="btn primary" id="pr-pub" data-b="publish">حفظ و نشر</button>' +
+        '<button type="button" class="btn" data-b="discard">تراجع</button></div></div>' +
+      '<div id="pr-modal"></div><div id="pr-tk"></div>';
+  }
+  function paintSettings() {
+    if (!st.setRoot || !st.setRoot.isConnected) return;
+    var bar = el("pr-savebar"); if (bar) bar.hidden = !st.dirty;
+    var sb = el("pr-sbmsg"); if (sb && st.dirty) sb.textContent = dirtyLabel();
+    var gh = el("pr-gh"); if (gh) gh.textContent = token() ? "GitHub: مربوط ✓" : "ربط GitHub";
+  }
+  function renderSettings() {
+    if (!st.setRoot || !st.setRoot.isConnected) return;
+    st.setRoot.innerHTML = settingsHTML();
+    paintSettings();
+  }
+  function onSettingsInput(ev) {
+    var t = ev.target; if (!t) return;
+    if (t.hasAttribute && t.hasAttribute("data-marq")) {
+      var i = Number(t.getAttribute("data-marq"));
+      st.ui = st.ui || {}; st.ui.marquee = st.ui.marquee || [];
+      st.ui.marquee[i] = t.value;
+      touch(); paintSettings(); return;
+    }
+    var id = t.id;
+    if (!id) return;
+    if (id === "s-pos") { st.ui.brandPos = t.value; }
+    else if (id === "s-align") { st.ui.align = t.value; }
+    else if (id === "s-anim") { st.ui.buyAnim = t.value; }
+    else if (id === "s-logo") { st.ui.logo = t.value.trim(); }
+    else if (id === "s-single") { st.ui.singlePage = !!t.checked; }
+    else if (id === "s-qty") { st.ui.qtyStepper = !!t.checked; }
+    else if (id === "s-sticky") { st.ui.stickyBar = !!t.checked; }
+    else if (id === "s-dhome" || id === "s-doffice" || id === "s-dfree") {
+      st.dl = st.dl || {}; st.hasDl = true;
+      if (id === "s-dhome") st.dl.home = toNum(t.value);
+      if (id === "s-doffice") st.dl.office = toNum(t.value);
+      if (id === "s-dfree") st.dl.freeFrom = toNum(t.value);
+    } else return;
+    touch(); paintSettings();
   }
 
   /* ───────── التعديل (modal) ───────── */
@@ -339,6 +818,7 @@
   }
 
   function openEdit(idx) {
+    st.blk = null; st.addEl = null;
     st.editIdx = idx;
     st.edit = idx < 0
       ? { id: "", name: "", headline: "", subtitle: "", price: "", oldPrice: "", currency: "دج", images: [], bullets: [], description: "", sizes: [], colors: [], offers: [{ qty: 1, price: "", label: "", badge: "" }], stock: "", minStock: "", cost: "", active: true, hide: {} }
@@ -464,14 +944,20 @@
 
   function publish() {
     if (st.busy) return;
-    var prods = st.draft.map(normalize);
     if (!isDirty()) { st.toast("ما كاينش تغييرات"); return; }
-    for (var i = 0; i < prods.length; i++) {
-      if (!prods[i].name) { st.toast("المنتوج رقم " + (i + 1) + " بلا اسم"); return; }
-      if (!(prods[i].price > 0)) { st.toast("حط ثمن صحيح لـ «" + (prods[i].name || ("#" + (i + 1))) + "»"); return; }
+    var patch = {}, prods = null;
+    if (st.hasProducts) {
+      prods = st.draft.map(normalize);
+      for (var i = 0; i < prods.length; i++) {
+        if (!prods[i].name) { st.toast("المنتوج رقم " + (i + 1) + " بلا اسم"); return; }
+        if (!(prods[i].price > 0)) { st.toast("حط ثمن صحيح لـ «" + (prods[i].name || ("#" + (i + 1))) + "»"); return; }
+      }
+      var seen = {};
+      prods.forEach(function (p) { if (!p.id || seen[p.id]) p.id = newId(); seen[p.id] = 1; });
+      patch.products = prods;
     }
-    var seen = {};
-    prods.forEach(function (p) { if (!p.id || seen[p.id]) p.id = newId(); seen[p.id] = 1; });
+    if (st.hasUi) patch.ui = uiClean();
+    if (st.hasDl) patch.delivery = clone(st.dl || {});
     if (!token()) { openToken(); return; }
 
     st.busy = true;
@@ -480,11 +966,11 @@
     function resetBtn() { if (btn) { btn.disabled = false; btn.textContent = "حفظ و نشر"; } }
 
     getContents().then(function (f) {
-      var out = patchDataJs(f.text, prods);
+      var out = patchStore(f.text, patch);
       return api("/repos/" + REPO.owner + "/" + REPO.repo + "/contents/" + REPO.path, {
         method: "PUT",
         body: {
-          message: "products: update from admin (" + new Date().toISOString().replace("T", " ").slice(0, 16) + ")",
+          message: "admin: update " + Object.keys(patch).join("+") + " (" + new Date().toISOString().replace("T", " ").slice(0, 16) + ")",
           content: b64enc(out),
           sha: f.sha,
           branch: REPO.branch
@@ -493,8 +979,9 @@
     }).then(function (r) {
       if (!r.ok) throw new Error(ghErr(r));
       st.busy = false;
-      st.draft = prods; st.orig = clone(prods);
-      setStoreProducts(clone(prods));
+      if (prods) { st.draft = prods; st.orig = clone(prods); setStoreProducts(clone(prods)); }
+      if (st.hasUi) { st.ui = uiClean(); st.origUi = clone(st.ui); try { if (window.STORE) window.STORE.ui = clone(st.ui); } catch (e) {} }
+      if (st.hasDl) { st.origDl = clone(st.dl); try { if (window.STORE) window.STORE.delivery = clone(st.dl); } catch (e) {} }
       lsDel(K.draft);
       st.dirty = false;
       resetBtn();
@@ -509,10 +996,14 @@
 
   function refresh(silent) {
     return getRaw().then(function (text) {
-      var arr = extractProducts(text);
+      var S = extractStore(text);
       if (st.dirty) { if (!silent) st.toast("عندك تغييرات ما تنشرتش — «تراجع» ولا «حفظ و نشر»"); return; }
+      var arr = Array.isArray(S.products) ? S.products : [];
       st.orig = clone(arr); st.draft = clone(arr);
       setStoreProducts(clone(arr));
+      if (S.ui) { st.ui = clone(S.ui); st.origUi = clone(S.ui); }
+      if (S.delivery) { st.dl = clone(S.delivery); st.origDl = clone(S.delivery); }
+      if (st.setRoot && st.setRoot.isConnected) renderSettings();
       if (st.root && st.root.isConnected) paint();
       if (!silent) st.toast("تحدّث من GitHub ✓");
     }).catch(function (e) {
@@ -522,7 +1013,11 @@
 
   function download() {
     getRaw().then(function (text) {
-      var out = patchDataJs(text, st.draft.map(normalize));
+      var patch = {};
+      if (st.hasProducts) patch.products = st.draft.map(normalize);
+      if (st.hasUi) patch.ui = uiClean();
+      if (st.hasDl) patch.delivery = clone(st.dl || {});
+      var out = patchStore(text, patch);
       var blob = new Blob([out], { type: "text/javascript;charset=utf-8" });
       var url = URL.createObjectURL(blob), a = document.createElement("a");
       a.href = url; a.download = "data.js"; a.style.display = "none";
@@ -533,7 +1028,16 @@
   }
 
   /* ───────── الأحداث ───────── */
-  function touch() { st.dirty = isDirty(); if (st.dirty) lsSet(K.draft, { t: Date.now(), products: st.draft }); else lsDel(K.draft); }
+  function touch() {
+    st.dirty = isDirty();
+    if (st.dirty) {
+      var o = { t: Date.now() };
+      if (st.hasProducts) o.products = st.draft;
+      if (st.hasUi) o.ui = st.ui;
+      if (st.hasDl) o.delivery = st.dl;
+      lsSet(K.draft, o);
+    } else lsDel(K.draft);
+  }
 
   function doBtn(b, target) {
     if (b === "add") { openEdit(-1); return; }
@@ -543,12 +1047,35 @@
     if (b === "discard") {
       if (!st.dirty) return;
       if (!confirm("تتراجع على كل التعديلات اللي ما تنشرتش؟")) return;
-      st.draft = clone(st.orig); lsDel(K.draft); st.dirty = false; paint(); st.toast("تراجعت"); return;
+      st.draft = clone(st.orig); st.ui = clone(st.origUi); st.dl = clone(st.origDl);
+      lsDel(K.draft); st.dirty = false;
+      if (st.setRoot && st.setRoot.isConnected) renderSettings();
+      paint(); st.toast("تراجعت"); return;
     }
     if (b === "m-close") { closeModal(); return; }
     if (b === "m-save") { saveModal(); return; }
     if (b === "m-addoffer") { readModal(); (st.edit.offers = st.edit.offers || []).push({ qty: 1, price: "", label: "", badge: "" }); paintModal(); return; }
     if (b === "m-deloffer") { readModal(); var j = Number(target.getAttribute("data-j")); (st.edit.offers || []).splice(j, 1); paintModal(); return; }
+    if (b === "ae-close") { closeBox(); return; }
+    if (b === "bl-save") { saveBlock(); return; }
+    if (b === "bl-close") { closeBox(); return; }
+    if (b === "marq-toggle") {
+      st.ui.marqueeOn = !(st.ui.marqueeOn !== false);
+      touch(); renderSettings(); return;
+    }
+    if (b === "marq-add") {
+      st.ui.marquee = st.ui.marquee || [];
+      st.ui.marquee.push("");
+      touch(); renderSettings();
+      var ins = st.setRoot ? st.setRoot.querySelectorAll("[data-marq]") : [];
+      if (ins.length) { try { ins[ins.length - 1].focus(); } catch (e) {} }
+      return;
+    }
+    if (b === "marq-del") {
+      var mi = Number(target.getAttribute("data-i"));
+      if (st.ui.marquee) st.ui.marquee.splice(mi, 1);
+      touch(); renderSettings(); return;
+    }
     if (b === "tk-save") { tokenSave(); return; }
     if (b === "tk-clear") { lsDel(K.token); closeToken(); paint(); st.toast("تحيد التوكن"); return; }
     if (b === "tk-close") { closeToken(); return; }
@@ -567,6 +1094,31 @@
       else { p.hide = p.hide || {}; if (p.hide[key]) delete p.hide[key]; else p.hide[key] = true; }
       touch(); paint(); return;
     }
+    n = t.closest("[data-lines]");
+    if (n) {
+      var li = Number(n.getAttribute("data-lines"));
+      var lp = st.draft[li]; if (!lp) return;
+      st.openId = (st.openId === lp.id) ? null : lp.id;
+      paint(); return;
+    }
+    n = t.closest("[data-eye]");
+    if (n) { var ey = st.draft[Number(n.getAttribute("data-i"))]; if (ey) toggleBlock(ey, n.getAttribute("data-eye")); return; }
+    n = t.closest("[data-mvb]");
+    if (n) {
+      var mv = st.draft[Number(n.getAttribute("data-i"))];
+      if (mv) moveBlock(mv, n.getAttribute("data-k"), n.getAttribute("data-mvb") === "up" ? -1 : 1);
+      return;
+    }
+    n = t.closest("[data-editb]");
+    if (n) { openBlockEdit(Number(n.getAttribute("data-i")), n.getAttribute("data-editb")); return; }
+    n = t.closest("[data-delb]");
+    if (n) { var db = st.draft[Number(n.getAttribute("data-i"))]; if (db) delBlock(db, n.getAttribute("data-delb")); return; }
+    n = t.closest("[data-addel]");
+    if (n) { openAddEl(Number(n.getAttribute("data-addel"))); return; }
+    n = t.closest("[data-addblk]");
+    if (n) { addBuilt(Number(n.getAttribute("data-i")), n.getAttribute("data-addblk")); closeBox(); return; }
+    n = t.closest("[data-addtype]");
+    if (n) { addCustom(Number(n.getAttribute("data-i")), n.getAttribute("data-addtype")); return; }
     n = t.closest("[data-up]"); if (n) { move(Number(n.getAttribute("data-up")), -1); return; }
     n = t.closest("[data-down]"); if (n) { move(Number(n.getAttribute("data-down")), 1); return; }
     n = t.closest("[data-edit]"); if (n) { openEdit(Number(n.getAttribute("data-edit"))); return; }
@@ -576,28 +1128,41 @@
   }
 
   document.addEventListener("keydown", function (ev) {
-    if (ev.key !== "Escape" || !st.root || !st.root.isConnected) return;
+    if (ev.key !== "Escape") return;
+    var onP = !!(st.root && st.root.isConnected), onS = !!(st.setRoot && st.setRoot.isConnected);
+    if (!onP && !onS) return;
     var tk = el("pr-tk");
     if (tk && tk.innerHTML) { closeToken(); return; }
+    if (st.blk || st.addEl) { closeBox(); return; }
     if (st.edit) closeModal();
   });
 
   window.addEventListener("beforeunload", function (e) {
-    if (st.dirty && st.root && st.root.isConnected) { e.preventDefault(); e.returnValue = ""; return ""; }
+    if (st.dirty && ((st.root && st.root.isConnected) || (st.setRoot && st.setRoot.isConnected))) { e.preventDefault(); e.returnValue = ""; return ""; }
   });
 
   /* ───────── mount ───────── */
+  function loadState() {
+    var S = window.STORE || {};
+    st.orig = clone(S.products || []); st.draft = clone(st.orig);
+    st.ui = clone(S.ui || {}); st.origUi = clone(st.ui);
+    st.dl = clone(S.delivery || {}); st.origDl = clone(st.dl);
+    st.hasProducts = st.hasUi = st.hasDl = true;
+    var saved = lsGet(K.draft, null);
+    if (saved) {
+      if (Array.isArray(saved.products)) st.draft = saved.products;
+      if (saved.ui) st.ui = saved.ui;
+      if (saved.delivery) st.dl = saved.delivery;
+    }
+    st.dirty = isDirty();
+    st.inited = true;
+  }
+
   function mount(root, opt) {
     st.root = root;
+    st.setRoot = null;
     st.toast = (opt && opt.toast) || function () {};
-    var S = window.STORE || {};
-    st.orig = clone(S.products || []);
-    st.draft = clone(st.orig);
-    var saved = lsGet(K.draft, null);
-    if (saved && Array.isArray(saved.products)) {
-      st.draft = saved.products;
-      st.dirty = isDirty();
-    } else st.dirty = false;
+    if (!st.inited) loadState();
     root.innerHTML = shell();
     root.onclick = onClick;
     paint();
@@ -605,8 +1170,26 @@
     refresh(true);
   }
 
+  function mountSettings(root, opt) {
+    st.setRoot = root;
+    st.root = null;
+    st.toast = (opt && opt.toast) || function () {};
+    if (!st.inited) loadState();
+    renderSettings();
+    root.onclick = onClick;
+    root.oninput = onSettingsInput;
+    root.onchange = onSettingsInput;
+    if (st.dirty) st.toast("رجّعت التعديلات اللي ما تنشرتش");
+    refresh(true);
+  }
+
   window.PRODUCTS = {
     mount: mount,
-    _t: { normalize: normalize, lit: lit, productsLiteral: productsLiteral, patchDataJs: patchDataJs, extractProducts: extractProducts, stable: stable }
+    mountSettings: mountSettings,
+    _t: {
+      normalize: normalize, lit: lit, productsLiteral: productsLiteral,
+      patchDataJs: patchDataJs, extractProducts: extractProducts, stable: stable,
+      patchStore: patchStore, extractStore: extractStore, patchTop: patchTop, keySpans: keySpans
+    }
   };
 })();
