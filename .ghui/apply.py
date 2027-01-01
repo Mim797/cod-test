@@ -15,7 +15,7 @@ def rep(s, old, new, count=1):
         raise SystemExit("patch mismatch (%d != %d): %r" % (c, count, old[:70]))
     return s.replace(old, new, count)
 
-# ── store/products.js ──
+# store/products.js
 s = base("store/products.js")
 s = rep(s, '''  var ORDER = ["id", "name",''',
 '''  var PAGE_LABEL = { landing: "لاندينغ", product: "بروداكت", both: "الزوج" };
@@ -123,7 +123,7 @@ s = rep(s, '''    root.innerHTML = shell();
     if (st.dirty) st.toast("رجّعت التعديلات اللي ما تنشرتش");''',
 open("store/products.js", "w", encoding="utf-8").write(s)
 
-# ── store/products.css ──
+# store/products.css
 c = base("store/products.css")
 c = rep(c, '''.pr-tbl th{background:#f8fafc;color:#475569;font-weight:700;font-size:11.5px;text-align:right;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;z-index:1}''',
 '''.pr-tbl th{background:#f8fafc;color:#475569;font-weight:700;font-size:11.5px;text-align:right;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:sticky;top:0;z-index:1}
@@ -144,7 +144,7 @@ c = rep(c, '''.dwr-body{flex:1;min-width:0;overflow-y:auto;''',
 .dwr-body{flex:1;min-width:0;overflow-y:auto;''',
 open("store/products.css", "w", encoding="utf-8").write(c)
 
-# ── store/sw.js ──
+# store/sw.js
 w = base("store/sw.js")
 i = w.find("var VER"); j = w.find("];", i) + 2
 w = w[:i] + '''var VER = "bhb-v3";
@@ -160,7 +160,7 @@ var SHELL = [
 ];''' + w[j:]
 open("store/sw.js", "w", encoding="utf-8").write(w)
 
-# ── store/index.html ──
+# store/index.html
 h = base("store/index.html")
 js = open(".ghui/index_script.js", encoding="utf-8").read()
 start = h.find('<script src="data.js"></script>')
