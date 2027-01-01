@@ -33,13 +33,15 @@
   .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
   .bar input,.bar select{font-family:inherit;font-size:13px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a}
   .bar input{flex:1;min-width:180px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:auto}
   table{width:100%;border-collapse:collapse;font-size:13px}
   thead th{background:#f1f5f9;color:#334155;font-weight:600;font-size:12px;text-align:right;padding:11px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
   tbody td{padding:11px 10px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
   tbody tr:hover{background:#f8fafc}
   .name{font-weight:600}
   .ph{direction:ltr;text-align:right;font-variant-numeric:tabular-nums;color:#1e293b}
+  .num{font-variant-numeric:tabular-nums}
+  .wsub{font-size:11.5px;color:var(--muted)}
   .tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
   .tag.new{background:#fef3c7;color:#713f12}
   .tag.sent{background:#dbeafe;color:#1e3a8a}
@@ -62,6 +64,7 @@
       <div><h1>لوحة الطلبات</h1><div class="sub" id="updated">—</div></div>
     </div>
     <div class="bar" style="margin:0">
+      <a class="btn" href="app.html?p=orders" style="text-decoration:none">المنصة الموحّدة</a>
       <button class="btn" onclick="load(true)">تحديث</button>
       <button class="btn primary" onclick="pushAll()">إرسال الطلبات الجديدة</button>
     </div>
@@ -87,29 +90,16 @@
   </div>
 </main>
 <div class="toast" role="status" aria-live="polite"><div id="t"></div></div>
+<script src="data.js"></script>
 <script>
-const API = "https://script.google.com/macros/s/AKfycbzaaaYNe6MD1m_eBubEkzojuh8mK5c_4cOmPI7JLNpKj8pAtAaDCso-hVnN2R6iEUCg/exec";
+const COD=window.COD;
+const num=COD.num, wlabel=COD.wilayaLabel, cls=COD.statusCls, jsonp=COD.jsonp;
 let DATA = [];
-function jsonp(params){
-  return new Promise((res,rej)=>{
-    const cb = "cb" + Math.round(Math.random()*1e9);
-    const qs = new URLSearchParams(params).toString();
-    const s = document.createElement("script");
-    const t = setTimeout(()=>{ cleanup(); rej(new Error("timeout")); }, 25000);
-    function cleanup(){ clearTimeout(t); delete window[cb]; s.remove(); }
-    window[cb] = (d)=>{ cleanup(); res(d); };
-    s.src = API + "?" + qs + "&callback=" + cb;
-    s.onerror = ()=>{ cleanup(); rej(new Error("network")); };
-    document.body.appendChild(s);
-  });
-}
-function toast(msg){ const el=document.getElementById("t"); el.textContent=msg; }
+function toast(msg){ document.getElementById("t").textContent = msg; }
 async function load(spin){
   if(spin) toast("جاري التحديث…");
   try{
-    const d = await jsonp({ listorders: 1 });
-    if(!d || !d.ok) throw new Error((d&&d.error)||"خطأ");
-    DATA = d.rows || [];
+    DATA = await COD.loadOrders();
     document.getElementById("updated").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-DZ");
     kpis(); render();
   }catch(e){
@@ -125,27 +115,26 @@ function kpis(){
     '<div class="kpi"><div class="k">أُرسل للشركة</div><div class="v" style="color:#1e40af">'+c("أُرسل")+'</div></div>'+
     '<div class="kpi"><div class="k">مؤكد</div><div class="v" style="color:#166534">'+c("مؤكد")+'</div></div>'+
     '<div class="kpi"><div class="k">ملغى</div><div class="v" style="color:#991b1b">'+c("ملغى")+'</div></div>'+
-    '<div class="kpi"><div class="k">المجموع</div><div class="v">'+tot.toLocaleString("fr-DZ")+' <small>دج</small></div></div>';
+    '<div class="kpi"><div class="k">المجموع</div><div class="v">'+num(tot)+' <small>دج</small></div></div>';
 }
-function cls(s){ if(s==="جديد")return "new"; if(s==="أُرسل")return "sent"; if(s==="مؤكد")return "ok"; if(s==="ملغى")return "bad"; return "wait"; }
 function render(){
   const q = (document.getElementById("q").value||"").trim().toLowerCase();
   const f = document.getElementById("f").value;
   const rows = DATA.filter(r=>{
     const okF = !f || r.status===f;
-    const okQ = !q || [r.name,r.phone,r.commune,r.product,r.tracking].join(" ").toLowerCase().includes(q);
+    const okQ = !q || [r.name,r.phone,r.commune,r.product,r.tracking,wlabel(r.wilaya)].join(" ").toLowerCase().includes(q);
     return okF && okQ;
   });
   if(!rows.length){ document.getElementById("rows").innerHTML='<tr><td colspan="10" class="empty">ما كاينش نتائج</td></tr>'; return; }
   document.getElementById("rows").innerHTML = rows.map(r=>
     '<tr>'+
-    '<td data-l="#">'+r.row+'</td>'+
+    '<td data-l="#">'+(r.row||"")+'</td>'+
     '<td data-l="التاريخ" class="sub">'+(r.date||'')+'</td>'+
     '<td data-l="الاسم" class="name">'+(r.name||'')+'</td>'+
     '<td data-l="الهاتف" class="ph">'+(r.phone||'')+'</td>'+
-    '<td data-l="الولاية">'+(r.commune||'')+' <span class="sub">('+(r.wilaya||'')+')</span></td>'+
-    '<td data-l="الكمية">'+(r.qty||'')+'</td>'+
-    '<td data-l="المجموع">'+(Number(r.total)||0).toLocaleString("fr-DZ")+'</td>'+
+    '<td data-l="الولاية"><div>'+wlabel(r.wilaya)+'</div><div class="wsub">'+(r.commune||'')+'</div></td>'+
+    '<td data-l="الكمية" class="num">'+(r.qty||'')+'</td>'+
+    '<td data-l="المجموع" class="num">'+num(r.total)+'</td>'+
     '<td data-l="الحالة"><span class="tag '+cls(r.status)+'">'+(r.status||'—')+'</span></td>'+
     '<td data-l="التتبع">'+(r.tracking?'<span class="track">'+r.tracking+'</span>':'—')+'</td>'+
     '<td data-l="إجراءات"><div class="acts">'+
