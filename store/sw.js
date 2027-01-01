@@ -1,17 +1,14 @@
 /* BHB Store — service worker بسيط: offline + تثبيت PWA */
-var VER = "bhb-v2";
+var VER = "bhb-v3";
 var SHELL = [
   "./",
-  "index-v2.html",
   "index.html",
+  "thanks.html",
   "app.html",
   "data.js",
-  "v2-config.js",
-  "v2.js",
-  "cm1.js", "cm2.js", "cm3.js", "cm4.js", "cm5.js", "cm6.js", "cm7.js", "cm8.js",
   "panel.css", "panel.js", "products.css", "products.js",
   "manifest.json",
-  "logo-bhb.png", "icon-192.png", "icon-512.png"
+  "logo-bhb.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"
 ];
 
 self.addEventListener("install", function (e) {

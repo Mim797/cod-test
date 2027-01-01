@@ -19,7 +19,10 @@
     oldPrice: "الثمن القديم", sizes: "المقاسات", colors: "الألوان",
     bullets: "النقاط (✅ …)", description: "الوصف", offers: "العروض"
   };
-  var ORDER = ["id", "name", "headline", "subtitle", "price", "oldPrice", "currency", "images", "bullets", "description", "sizes", "colors", "offers", "stock", "minStock", "cost", "active", "hide"];
+  var PAGE_LABEL = { landing: "لاندينغ", product: "بروداكت", both: "الزوج" };
+  var PAGES = [["landing", "لاندينغ (صفحة هبوط)"], ["product", "بروداكت (صفحة منتج)"], ["both", "الزوج (بجوج)"]];
+  function normPage(v) { v = String(v || ""); return (v === "landing" || v === "product" || v === "both") ? v : "both"; }
+  var ORDER = ["id", "page", "name", "headline", "subtitle", "price", "oldPrice", "currency", "images", "bullets", "description", "sizes", "colors", "offers", "stock", "minStock", "cost", "active", "hide"];
   var IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
   var st = { root: null, setRoot: null, toast: function () {}, draft: [], orig: [], ui: null, origUi: null, dl: null, origDl: null,
@@ -58,6 +61,7 @@
     Object.keys(p).forEach(function (k) { if (!(k in o)) o[k] = p[k]; });
 
     o.id = String(p.id || "").trim();
+    o.page = normPage(p.page);
     o.name = String(p.name || "").trim();
     o.headline = String(p.headline == null ? "" : p.headline).trim();
     o.subtitle = String(p.subtitle == null ? "" : p.subtitle).trim();
@@ -327,6 +331,33 @@
   function setStoreProducts(arr) { try { if (window.STORE) window.STORE.products = arr; } catch (e) {} }
 
   /* ───────── الرسم ───────── */
+  function storeBase() { var o = ""; try { o = (location.origin && location.origin.indexOf("http") === 0) ? location.origin : ""; } catch (e) {} return (o || "https://cod-test.pages.dev") + "/"; }
+  function linksFor(p) {
+    var b = storeBase() + "?id=" + encodeURIComponent((p && p.id) || "");
+    var t = normPage(p && p.page);
+    var out = [];
+    if (t !== "landing") out.push({ k: "product", l: "بروداكت", u: b });
+    if (t !== "product") out.push({ k: "landing", l: "لاندينغ", u: b + "&p=landing" });
+    return out;
+  }
+  function copyTxt(txt) {
+    if (!txt) return;
+    function fb() {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = txt; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) { st.toast("تنسخ الرابط ✓"); return; }
+      } catch (e) {}
+      st.toast("انسخ الرابط: " + txt);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { st.toast("تنسخ الرابط ✓"); }).catch(fb);
+    } else fb();
+  }
+
   function shell() {
     return '' +
       '<header class="sec-head">' +
@@ -379,6 +410,7 @@
       '<td class="c-img">' + (img ? '<img class="pr-thumb" src="' + esc(img) + '" alt="" loading="lazy">' : '<div class="pr-noimg" aria-hidden="true">🖼</div>') + '</td>' +
       '<td class="c-prod"><div class="pr-name">' + esc(p.name || "—") + '</div>' +
         '<div class="pr-meta"><code class="pr-id">' + esc(p.id || "") + '</code>' +
+          '<span class="bdg pg">' + esc(PAGE_LABEL[normPage(p.page)]) + '</span>' +
           (hc ? '<span class="bdg warn">' + num(hc) + ' خانات مخفية</span>' : "") + '</div></td>' +
       '<td class="c-price"><b class="num">' + num(p.price) + '</b> <small>' + esc(p.currency || "دج") + '</small>' +
         (p.oldPrice ? '<div class="pr-old num">' + num(p.oldPrice) + '</div>' : "") + '</td>' +
@@ -514,6 +546,20 @@
     }).join("");
     var missing = BLOCKS.filter(function (b) { return L.indexOf(b.k) < 0; });
     var img = (p.images || [])[0] || "";
+    var pg = normPage(p.page);
+    var links = linksFor(p);
+    var linksHtml = links.length ? links.map(function (x) {
+      return '<div class="dwr-link"><b>' + esc(x.l) + '</b><code dir="ltr">' + esc(x.u) + '</code>' +
+        '<button type="button" class="btn mini" data-copy="' + esc(x.u) + '">نسخ</button>' +
+        '<a class="btn mini" href="' + esc(x.u) + '" target="_blank" rel="noopener">فتح ↗</a></div>';
+    }).join("") : '<p class="sub">الـid فارغ — زيدو من «تعديل المنتوج» باش يبان الرابط.</p>';
+    var pgHtml = '<div class="dwr-pg">' +
+      '<label for="dwr-ptype">نوع الصفحة</label>' +
+      '<select id="dwr-ptype" data-ptype="' + i + '" aria-label="نوع الصفحة">' + PAGES.map(function (o) {
+        return '<option value="' + o[0] + '"' + (o[0] === pg ? " selected" : "") + '>' + o[1] + '</option>';
+      }).join("") + '</select>' +
+      '<div class="dwr-links">' + linksHtml + '</div>' +
+      '</div>';
     return '<div class="dwr-mask" data-dwr-close="1"></div>' +
       '<aside class="dwr" role="dialog" aria-modal="true" aria-labelledby="dwr-h">' +
         '<div class="dwr-h">' +
@@ -522,6 +568,7 @@
           '<button type="button" class="dwr-x" data-dwr-close="1" aria-label="إغلاق">✕</button>' +
         '</div>' +
         '<div class="dwr-tip">👁 يبان/يخفى · ↑ ↓ الترتيب · ✏️ تعديل · 🗑 حذف</div>' +
+        pgHtml +
         '<div class="dwr-body">' + (lines || '<p class="empty">ما كاينش عناصر — دوس «＋ زيد عنصر»</p>') +
           (missing.length ? '<p class="sub dwr-note">أقسام محيّدة: ' + missing.map(function (b) { return esc(b.l); }).join(" · ") + ' — ترجعهم من «＋ زيد عنصر».</p>' : "") +
         '</div>' +
@@ -545,6 +592,7 @@
     m.innerHTML =
       '<div class="acts-menu-h">' + esc(p.name || "") + '</div>' +
       '<button type="button" class="acts-mi" role="menuitem" data-lines="' + i + '">📄 السطور</button>' +
+      '<button type="button" class="acts-mi" role="menuitem" data-copy="' + esc((linksFor(p)[0] || {}).u || "") + '">🔗 نسخ رابط الصفحة</button>' +
       '<button type="button" class="acts-mi" role="menuitem" data-edit="' + i + '">✏️ تعديل المنتوج</button>' +
       '<button type="button" class="acts-mi" role="menuitem" data-tg="__active" data-i="' + i + '">' + (active ? "🙈 إخفاء من المتجر" : "👁 إظهار فالمتجر") + '</button>' +
       '<button type="button" class="acts-mi" role="menuitem" data-up="' + i + '"' + (i === 0 ? " disabled" : "") + '>▲ طلع</button>' +
@@ -902,6 +950,7 @@
         '<div class="pr-mhd"><h2 id="prm-h">' + (isNew ? "منتوج جديد" : "تعديل المنتوج") + '</h2><button type="button" class="btn mini" data-b="m-close">إغلاق</button></div>' +
         '<div class="pr-grid">' +
           inp("e-name", "اسم المنتوج *", p.name, { full: true }) +
+          '<div class="pr-f full"><label for="e-page">نوع الصفحة</label><select id="e-page">' + PAGES.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === normPage(p.page) ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></div>' +
           inp("e-headline", "العنوان الرئيسي (headline)", p.headline) +
           inp("e-subtitle", "الوصف الفرعي (subtitle)", p.subtitle) +
           inp("e-price", "الثمن * (دج)", p.price, { type: "number", num: true }) +
@@ -934,7 +983,7 @@
     st.blk = null; st.addEl = null;
     st.editIdx = idx;
     st.edit = idx < 0
-      ? { id: "", name: "", headline: "", subtitle: "", price: "", oldPrice: "", currency: "دج", images: [], bullets: [], description: "", sizes: [], colors: [], offers: [{ qty: 1, price: "", label: "", badge: "" }], stock: "", minStock: "", cost: "", active: true, hide: {} }
+      ? { id: "", page: "both", name: "", headline: "", subtitle: "", price: "", oldPrice: "", currency: "دج", images: [], bullets: [], description: "", sizes: [], colors: [], offers: [{ qty: 1, price: "", label: "", badge: "" }], stock: "", minStock: "", cost: "", active: true, hide: {} }
       : clone(st.draft[idx]);
     paintModal();
     var first = el("e-name"); if (first) { try { first.focus(); } catch (e) {} }
@@ -944,6 +993,7 @@
   function readModal() {
     var e = st.edit; if (!e) return;
     function val(id) { var x = el(id); return x ? x.value : ""; }
+    e.page = normPage(val("e-page"));
     e.name = val("e-name").trim();
     e.headline = val("e-headline").trim();
     e.subtitle = val("e-subtitle").trim();
@@ -1198,6 +1248,18 @@
     if (b === "dl") { download(); return; }
   }
 
+  function onChange(ev) {
+    var t = ev.target;
+    if (!t || !t.getAttribute) return;
+    if (t.hasAttribute("data-ptype")) {
+      var i = Number(t.getAttribute("data-ptype"));
+      var p = st.draft[i]; if (!p) return;
+      p.page = normPage(t.value);
+      touch(); paint();
+      st.toast("نوع الصفحة: " + PAGE_LABEL[p.page] + " — دوس «حفظ و نشر»");
+    }
+  }
+
   function onClick(ev) {
     var t = ev.target;
     if (!t || !t.closest) return;
@@ -1254,6 +1316,7 @@
     n = t.closest("[data-edit]"); if (n) { openEdit(Number(n.getAttribute("data-edit"))); return; }
     n = t.closest("[data-dup]"); if (n) { dup(Number(n.getAttribute("data-dup"))); return; }
     n = t.closest("[data-del]"); if (n) { del(Number(n.getAttribute("data-del"))); return; }
+    n = t.closest("[data-copy]"); if (n) { copyTxt(n.getAttribute("data-copy")); return; }
     n = t.closest("[data-b]"); if (n) { doBtn(n.getAttribute("data-b"), n); return; }
   }
 
@@ -1306,6 +1369,7 @@
     if (!st.inited) loadState();
     root.innerHTML = shell();
     root.onclick = onClick;
+    root.onchange = onChange;
     paint();
     if (st.dirty) st.toast("رجّعت التعديلات اللي ما تنشرتش");
     refresh(true);
