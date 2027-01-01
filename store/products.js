@@ -329,53 +329,63 @@
   /* ───────── الرسم ───────── */
   function shell() {
     return '' +
-      '<div class="pn-top"><div><h1>المنتجات</h1><div class="sub" id="pr-sub">—</div></div>' +
-        '<div class="pn-topbtns">' +
-          '<button type="button" class="btn primary" data-b="add">+ زيد منتوج</button>' +
-          '<button type="button" class="btn" data-b="reload">تحديث من GitHub</button>' +
-          '<button type="button" class="btn" id="pr-gh" data-b="gh">ربط GitHub</button>' +
-        '</div></div>' +
+      '<header class="sec-head">' +
+        '<div class="sec-title"><h1>المنتجات</h1><p class="sub" id="pr-sub">—</p></div>' +
+        '<div class="sec-acts">' +
+          '<button type="button" class="btn primary" data-b="add">＋ زيد منتوج</button>' +
+          '<button type="button" class="btn dark" id="pr-pub-top" data-b="publish" disabled>حفظ و نشر</button>' +
+          '<span class="sec-sep" aria-hidden="true"></span>' +
+          '<button type="button" class="btn icon" data-b="reload" title="تحديث من GitHub" aria-label="تحديث من GitHub">↻</button>' +
+          '<button type="button" class="btn gh" id="pr-gh" data-b="gh">ربط GitHub</button>' +
+        '</div>' +
+      '</header>' +
       '<section class="kpis" id="pr-kpis" aria-label="ملخص المنتجات"></section>' +
-      '<div class="card"><div class="tblwrap"><table id="pr-tbl">' +
+      '<div class="card pr-card"><div class="tblwrap"><table id="pr-tbl" class="pr-tbl">' +
         '<thead><tr>' +
-          '<th scope="col">#</th><th scope="col">الصورة</th><th scope="col">المنتوج</th><th scope="col">الثمن</th>' +
-          '<th scope="col">الثمن القديم</th><th scope="col">العروض</th><th scope="col">الوصف</th>' +
-          '<th scope="col">المقاسات / الألوان</th><th scope="col">المخزون</th><th scope="col">التكلفة</th>' +
-          '<th scope="col">في المتجر</th><th scope="col">إجراءات</th>' +
+          '<th scope="col" class="c-no">#</th>' +
+          '<th scope="col" class="c-img">الصورة</th>' +
+          '<th scope="col" class="c-prod">المنتوج</th>' +
+          '<th scope="col" class="c-price">الثمن</th>' +
+          '<th scope="col" class="c-offers">العروض</th>' +
+          '<th scope="col" class="c-stock">المخزون</th>' +
+          '<th scope="col" class="c-state">الحالة</th>' +
+          '<th scope="col" class="c-act">إجراءات</th>' +
         '</tr></thead>' +
         '<tbody id="pr-rows"></tbody>' +
       '</table></div></div>' +
-      '<p class="note">كل تعديل يتحفظ فـ <code>store/data.js</code> فـ GitHub — «حفظ و نشر» يكتب الملف مباشرة، و المتجر يتبدّل من بعد (~دقيقة). «📄 السطور» تفتح محرّر صفحة المنتوج: 👁 يبان/يخفى · ↑↓ ترتيب · ✏️ تعديل · 🗑 حذف · «+ زيد عنصر».</p>' +
+      '<p class="note">كل تعديل يتحفظ فـ <code>store/data.js</code> فـ GitHub — «حفظ و نشر» يكتب الملف مباشرة، و المتجر يتبدّل من بعد (~دقيقة). «📄 السطور» يفتح لوحة عناصر صفحة المنتوج: 👁 يبان/يخفى · ↑ ↓ ترتيب · ✏️ تعديل · 🗑 حذف · «＋ زيد عنصر». خانات الظهور (الصور، الوصف، العروض…) من «✏️ تعديل».</p>' +
       '<div class="pr-savebar" id="pr-savebar" hidden><div><span id="pr-sbmsg">عندك تغييرات ما تنشرت</span>' +
         '<button type="button" class="btn primary" id="pr-pub" data-b="publish">حفظ و نشر</button>' +
         '<button type="button" class="btn" data-b="discard">تراجع</button></div></div>' +
+      '<div id="pr-drawer"></div>' +
       '<div id="pr-modal"></div><div id="pr-tk"></div>';
   }
 
-  function sw(key, i, visible, title) {
-    return '<button type="button" class="sw' + (visible ? " on" : "") + '" data-tg="' + key + '" data-i="' + i + '" aria-pressed="' + (visible ? "true" : "false") + '"' + (title ? ' title="' + esc(title) + '"' : "") + '>' + (visible ? "يبان" : "مخفي") + "</button>";
+  function hiddenCount(p) {
+    var h = (p && p.hide) || {}, n = 0;
+    HIDE_KEYS.forEach(function (k) { if (h[k]) n++; });
+    return n;
   }
 
   function rowHTML(p, i, n) {
-    var hide = p.hide || {};
     var img = (p.images || [])[0] || "";
     var offs = p.offers || [];
-    var offersTxt = offs.length ? offs.slice(0, 3).map(function (o) { return num(o.qty) + "×" + num(o.price); }).join(" · ") : "—";
+    var offersTxt = offs.length ? offs.slice(0, 2).map(function (o) { return num(o.qty) + "×" + num(o.price); }).join(" · ") : "";
     var active = p.active !== false;
-    return "<tr" + (active ? "" : ' class="off"') + ">" +
-      '<td><div class="pr-ord"><button type="button" data-up="' + i + '"' + (i === 0 ? " disabled" : "") + ' aria-label="طلع">▲</button><button type="button" data-down="' + i + '"' + (i === n - 1 ? " disabled" : "") + ' aria-label="نزّل">▼</button><b>' + num(i + 1) + "</b></div></td>" +
-      "<td>" + (img ? '<img class="pr-thumb" src="' + esc(img) + '" alt="" loading="lazy">' : '<div class="pr-noimg" aria-hidden="true">🖼</div>') + "<div>" + sw("images", i, !hide.images, "الصور") + "</div></td>" +
-      '<td class="name"><div>' + esc(p.name || "—") + '</div><span class="pr-id">' + esc(p.id || "") + "</span>" +
-        "<div>" + sw("headline", i, !hide.headline, "العنوان الرئيسي") + " " + sw("subtitle", i, !hide.subtitle, "الوصف الفرعي") + "</div></td>" +
-      '<td class="num"><b>' + num(p.price) + "</b> " + esc(p.currency || "دج") + "</td>" +
-      '<td class="pr-cell">' + (p.oldPrice ? '<span class="num">' + num(p.oldPrice) + "</span> " : "— ") + (p.oldPrice ? "<div>" + sw("oldPrice", i, !hide.oldPrice, "الثمن القديم") + "</div>" : "") + "</td>" +
-      '<td class="pr-cell"><span class="num">' + offs.length + "</span><div>" + sw("offers", i, !hide.offers, "العروض") + "</div><small>" + esc(offersTxt) + "</small></td>" +
-      '<td class="pr-cell">' + sw("description", i, !hide.description, "الوصف") + "<div>" + sw("bullets", i, !hide.bullets, "النقاط") + '</div><small>نقاط: ' + (p.bullets || []).length + "</small></td>" +
-      '<td class="pr-cell">' + sw("sizes", i, !hide.sizes, "المقاسات") + "<small>" + esc((p.sizes || []).join("، ") || "—") + "</small><div>" + sw("colors", i, !hide.colors, "الألوان") + "</div><small>" + esc((p.colors || []).join("، ") || "—") + "</small></td>" +
-      '<td class="num">' + (p.stock === undefined ? "—" : num(p.stock)) + (p.minStock !== undefined ? '<div class="sub">أدنى: ' + num(p.minStock) + "</div>" : "") + "</td>" +
-      '<td class="num">' + (p.cost === undefined ? "—" : num(p.cost)) + "</td>" +
-      '<td><button type="button" class="sw' + (active ? " on" : "") + '" data-tg="__active" data-i="' + i + '" aria-pressed="' + (active ? "true" : "false") + '">' + (active ? "يبان" : "مخفي") + "</button></td>" +
-      '<td><div class="pr-acts"><button type="button" class="btn mini" data-lines="' + i + '">📄 السطور</button><button type="button" class="btn mini" data-edit="' + i + '">تعديل</button><button type="button" class="btn mini" data-dup="' + i + '">نسخ</button><button type="button" class="btn mini bad" data-del="' + i + '">حذف</button></div></td>' +
+    var hc = hiddenCount(p);
+    var hasStock = p.stock !== undefined && p.stock !== null && p.stock !== "";
+    return '<tr data-row="' + i + '"' + (active ? "" : ' class="is-off"') + '>' +
+      '<td class="c-no num">' + num(i + 1) + '</td>' +
+      '<td class="c-img">' + (img ? '<img class="pr-thumb" src="' + esc(img) + '" alt="" loading="lazy">' : '<div class="pr-noimg" aria-hidden="true">🖼</div>') + '</td>' +
+      '<td class="c-prod"><div class="pr-name">' + esc(p.name || "—") + '</div>' +
+        '<div class="pr-meta"><code class="pr-id">' + esc(p.id || "") + '</code>' +
+          (hc ? '<span class="bdg warn">' + num(hc) + ' خانات مخفية</span>' : "") + '</div></td>' +
+      '<td class="c-price"><b class="num">' + num(p.price) + '</b> <small>' + esc(p.currency || "دج") + '</small>' +
+        (p.oldPrice ? '<div class="pr-old num">' + num(p.oldPrice) + '</div>' : "") + '</td>' +
+      '<td class="c-offers"><div class="num">' + num(offs.length) + '</div>' + (offersTxt ? '<small>' + esc(offersTxt) + '</small>' : "") + '</td>' +
+      '<td class="c-stock num">' + (hasStock ? num(p.stock) + (p.minStock !== undefined && p.minStock !== null && p.minStock !== "" ? '<div class="sub">أدنى ' + num(p.minStock) + '</div>' : "") : '<span class="nil">—</span>') + '</td>' +
+      '<td class="c-state"><button type="button" class="bdg-btn ' + (active ? "on" : "off") + '" data-tg="__active" data-i="' + i + '" aria-pressed="' + (active ? "true" : "false") + '" title="دوس باش تبدّل">' + (active ? "ظاهر" : "مخفي") + '</button></td>' +
+      '<td class="c-act"><button type="button" class="acts-btn" data-menu="' + i + '" aria-haspopup="menu" aria-expanded="false" aria-label="إجراءات المنتوج">▼</button></td>' +
       "</tr>";
   }
 
@@ -386,8 +396,12 @@
   }
 
   function paintProducts() {
+    closeMenu();
     var total = st.draft.length, act = 0, hidden = 0, noStock = 0;
-    st.draft.forEach(function (p) { if (p.active !== false) act++; else hidden++; if (p.stock === undefined) noStock++; });
+    st.draft.forEach(function (p) {
+      if (p.active !== false) act++; else hidden++;
+      if (p.stock === undefined || p.stock === null || p.stock === "") noStock++;
+    });
     var k = el("pr-kpis");
     if (k) k.innerHTML =
       '<div class="kpi"><div class="k">المنتوجات</div><div class="v">' + num(total) + "</div></div>" +
@@ -397,9 +411,16 @@
     var sub = el("pr-sub");
     if (sub) sub.textContent = total + " منتوجات · الترتيب هنا كيما يبان فالمتجر · من data.js";
     var body = el("pr-rows");
-    if (body) body.innerHTML = st.draft.map(function (p, i) { return rowHTML(p, i, total) + (st.openId === p.id ? editorRowHTML(p, i) : ""); }).join("") || '<tr><td colspan="12" class="empty">ما كاينش منتوجات — دوس «+ زيد منتوج»</td></tr>';
+    if (body) body.innerHTML = st.draft.map(function (p, i) { return rowHTML(p, i, total); }).join("") || '<tr><td colspan="8" class="empty">ما كاينش منتوجات — دوس «＋ زيد منتوج»</td></tr>';
+    var dr = el("pr-drawer");
+    if (dr) {
+      var oi = -1;
+      for (var j = 0; j < st.draft.length; j++) if (st.draft[j].id === st.openId) { oi = j; break; }
+      dr.innerHTML = oi >= 0 ? drawerHTML(st.draft[oi], oi) : "";
+    }
     var bar = el("pr-savebar"); if (bar) bar.hidden = !st.dirty;
     var gh = el("pr-gh"); if (gh) gh.textContent = token() ? "GitHub: مربوط ✓" : "ربط GitHub";
+    var top = el("pr-pub-top"); if (top) top.disabled = !st.dirty;
     var sb = el("pr-sbmsg"); if (sb && st.dirty) sb.textContent = dirtyLabel();
   }
 
@@ -471,18 +492,19 @@
     if (k === "trust") return "3 بطاقات ثقة";
     return "";
   }
-  function editorRowHTML(p, i) {
+  function drawerHTML(p, i) {
     var L = layoutShow(p);
     var lines = L.map(function (k, j) {
       var isX = k.indexOf("x:") === 0;
       var xb = isX ? findBlock(p, k.slice(2)) : null;
       var m = blockMeta(k), xm = xb ? xMeta(xb.type) : null;
-      var label = xb ? ((xm ? xm.i + " " + xm.l : "عنصر") + (xb.text ? " — " + String(xb.text).slice(0, 28) : "")) : (m ? m.i + " " + m.l : k);
+      var ic = xb ? (xm ? xm.i : "🧩") : (m ? m.i : "•");
+      var label = xb ? ((xm ? xm.l : "عنصر") + (xb.text ? " — " + String(xb.text).slice(0, 32) : "")) : (m ? m.l : k);
       var on = blockOn(p, k);
-      return '<div class="pr-line' + (on ? "" : " off") + '" data-k="' + esc(k) + '">' +
-        '<button type="button" class="pr-ic eye' + (on ? " on" : "") + '" data-eye="' + esc(k) + '" data-i="' + i + '" aria-pressed="' + (on ? "true" : "false") + '" title="' + (on ? "يبان للزبون — دوس باش يختفي" : "مخفي — دوس باش يبان") + '">👁</button>' +
-        '<div class="pr-lmain"><b>' + esc(label) + '</b><small>' + esc(blockSummary(p, k)) + '</small></div>' +
-        '<div class="pr-lbtns">' +
+      return '<div class="dwr-line' + (on ? "" : " off") + '" data-k="' + esc(k) + '">' +
+        '<button type="button" class="dwr-eye' + (on ? " on" : "") + '" data-eye="' + esc(k) + '" data-i="' + i + '" aria-pressed="' + (on ? "true" : "false") + '" aria-label="' + (on ? "يبان للزبون" : "مخفي") + '" title="' + (on ? "يبان للزبون — دوس باش يختفي" : "مخفي — دوس باش يبان") + '">👁</button>' +
+        '<div class="dwr-info"><b><span class="dwr-ic" aria-hidden="true">' + ic + '</span>' + esc(label) + '</b><small>' + esc(blockSummary(p, k)) + '</small></div>' +
+        '<div class="dwr-ctl">' +
           '<button type="button" data-mvb="up" data-k="' + esc(k) + '" data-i="' + i + '" aria-label="طلع"' + (j === 0 ? " disabled" : "") + '>↑</button>' +
           '<button type="button" data-mvb="down" data-k="' + esc(k) + '" data-i="' + i + '" aria-label="نزّل"' + (j === L.length - 1 ? " disabled" : "") + '>↓</button>' +
           '<button type="button" data-editb="' + esc(k) + '" data-i="' + i + '" aria-label="تعديل">✏️</button>' +
@@ -491,14 +513,63 @@
       '</div>';
     }).join("");
     var missing = BLOCKS.filter(function (b) { return L.indexOf(b.k) < 0; });
-    return '<tr class="pr-edrow"><td colspan="12"><div class="pr-ed">' +
-      '<div class="pr-ed-h"><b>📄 سطور صفحة «' + esc(p.name || "") + '»</b>' +
-        '<button type="button" class="btn mini primary" data-addel="' + i + '">+ زيد عنصر</button></div>' +
-      '<div class="pr-lines">' + (lines || '<p class="sub">ما كاينش عناصر — دوس «+ زيد عنصر»</p>') + '</div>' +
-      (missing.length ? '<p class="sub pr-ednote">أقسام محيّدة: ' + missing.map(function (b) { return esc(b.l); }).join(" · ") + ' — ترجعهم من «+ زيد عنصر».</p>' : "") +
-      '<p class="sub pr-ednote">👁 يبان/يخفى · ↑ ↓ الترتيب · ✏️ تعديل · 🗑 حذف — كلشي كيتحفظ بـ«حفظ و نشر».</p>' +
-    '</div></td></tr>';
+    var img = (p.images || [])[0] || "";
+    return '<div class="dwr-mask" data-dwr-close="1"></div>' +
+      '<aside class="dwr" role="dialog" aria-modal="true" aria-labelledby="dwr-h">' +
+        '<div class="dwr-h">' +
+          (img ? '<img class="dwr-th" src="' + esc(img) + '" alt="">' : '<span class="dwr-th ph" aria-hidden="true">🖼</span>') +
+          '<div class="dwr-ht"><b id="dwr-h">سطور صفحة المنتوج</b><small>' + esc(p.name || "") + '</small></div>' +
+          '<button type="button" class="dwr-x" data-dwr-close="1" aria-label="إغلاق">✕</button>' +
+        '</div>' +
+        '<div class="dwr-tip">👁 يبان/يخفى · ↑ ↓ الترتيب · ✏️ تعديل · 🗑 حذف</div>' +
+        '<div class="dwr-body">' + (lines || '<p class="empty">ما كاينش عناصر — دوس «＋ زيد عنصر»</p>') +
+          (missing.length ? '<p class="sub dwr-note">أقسام محيّدة: ' + missing.map(function (b) { return esc(b.l); }).join(" · ") + ' — ترجعهم من «＋ زيد عنصر».</p>' : "") +
+        '</div>' +
+        '<div class="dwr-foot"><button type="button" class="btn primary" data-addel="' + i + '">＋ زيد عنصر</button><button type="button" class="btn" data-dwr-close="1">إغلاق</button></div>' +
+      '</aside>';
   }
+
+  /* ───────── قائمة «▼» تاع إجراءات المنتوج ───────── */
+  function closeMenu() {
+    var m = el("pr-acts"); if (m && m.parentNode) m.parentNode.removeChild(m);
+    if (!document.querySelectorAll) return;
+    var open = document.querySelectorAll('#pr-tbl [data-menu][aria-expanded="true"]');
+    Array.prototype.slice.call(open).forEach(function (b) { b.setAttribute("aria-expanded", "false"); });
+  }
+  function openMenu(i, btn) {
+    closeMenu();
+    var p = st.draft[i]; if (!p) return;
+    var n = st.draft.length, active = p.active !== false;
+    var m = document.createElement("div");
+    m.className = "acts-menu"; m.id = "pr-acts"; m.setAttribute("role", "menu"); m.setAttribute("aria-label", "إجراءات المنتوج");
+    m.innerHTML =
+      '<div class="acts-menu-h">' + esc(p.name || "") + '</div>' +
+      '<button type="button" class="acts-mi" role="menuitem" data-lines="' + i + '">📄 السطور</button>' +
+      '<button type="button" class="acts-mi" role="menuitem" data-edit="' + i + '">✏️ تعديل المنتوج</button>' +
+      '<button type="button" class="acts-mi" role="menuitem" data-tg="__active" data-i="' + i + '">' + (active ? "🙈 إخفاء من المتجر" : "👁 إظهار فالمتجر") + '</button>' +
+      '<button type="button" class="acts-mi" role="menuitem" data-up="' + i + '"' + (i === 0 ? " disabled" : "") + '>▲ طلع</button>' +
+      '<button type="button" class="acts-mi" role="menuitem" data-down="' + i + '"' + (i === n - 1 ? " disabled" : "") + '>▼ نزّل</button>' +
+      '<button type="button" class="acts-mi" role="menuitem" data-dup="' + i + '">⧉ نسخ</button>' +
+      '<div class="acts-sep" role="separator"></div>' +
+      '<button type="button" class="acts-mi bad" role="menuitem" data-del="' + i + '">🗑 حذف</button>';
+    document.body.appendChild(m);
+    var r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    var top = r.bottom + 6;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+    var left = r.right - w;
+    if (left < 8) left = 8;
+    if (left + w > window.innerWidth - 8) left = window.innerWidth - w - 8;
+    m.style.top = top + "px"; m.style.left = left + "px";
+    btn.setAttribute("aria-expanded", "true");
+    m.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+      if (!b || b.disabled) return;
+      ev.stopPropagation();
+      closeMenu();
+      onClick(ev);
+    });
+  }
+
   function toggleBlock(p, k) {
     if (k.indexOf("x:") === 0) { var xb = findBlock(p, k.slice(2)); if (!xb) return; xb.on = (xb.on === false); }
     else { p.hide = p.hide || {}; if (p.hide[k]) delete p.hide[k]; else p.hide[k] = true; }
@@ -659,7 +730,8 @@
     closeBox(); touch(); paint(); st.toast("تحفظ — دوس «حفظ و نشر»");
   }
 
-  /* ───────── إعدادات الواجهة (الشريط المتحرك و التوب بار و التوصيل العام) ───────── */
+  /* ───────── إعدادات الواجهة (الشريط المتحرك و التوب بار و الألوان و التوصيل العام) ───────── */
+  var HEX = /^#[0-9a-fA-F]{6}$/;
   function swSetting(id, label, on) {
     return '<label class="pr-tg"><input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + '> ' + esc(label) + '</label>';
   }
@@ -667,6 +739,12 @@
     var u = clone(st.ui || {});
     u.marquee = (u.marquee || []).map(function (x) { return String(x == null ? "" : x).trim(); }).filter(Boolean);
     if (u.marqueeOn === undefined) u.marqueeOn = true;
+    if (u.colors && typeof u.colors === "object") {
+      var c = {};
+      if (HEX.test(String(u.colors.brand || ""))) c.brand = String(u.colors.brand);
+      if (HEX.test(String(u.colors.accent || ""))) c.accent = String(u.colors.accent);
+      if (c.brand || c.accent) u.colors = c; else delete u.colors;
+    } else if ("colors" in u) { delete u.colors; }
     return u;
   }
   function settingsHTML() {
@@ -674,47 +752,76 @@
     var marqOn = u.marqueeOn !== false;
     var texts = (u.marquee && u.marquee.length) ? u.marquee : [];
     var d = st.dl || {};
+    var cols = u.colors || {};
+    var cBrand = HEX.test(String(cols.brand || "")) ? cols.brand : "#0e9f6e";
+    var cAccent = HEX.test(String(cols.accent || "")) ? cols.accent : "#ffb020";
+    var PRESETS = ["#0e9f6e", "#0f766e", "#2563eb", "#7c3aed", "#db2777", "#ea580c", "#0f172a"];
     function sel(id, val, opts) {
       return '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (val === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>';
     }
+    function tgl(id, title, desc, on) {
+      return '<label class="tgl"><input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + '><span class="tgl-ui" aria-hidden="true"></span>' +
+        '<span class="tgl-t"><b>' + esc(title) + '</b><small>' + esc(desc) + '</small></span></label>';
+    }
     return '' +
-      '<div class="pn-top"><div><h1>إعدادات الواجهة</h1><div class="sub">الشريط المتحرك، التوب بار، التوصيل — من data.js</div></div>' +
-        '<div class="pn-topbtns"><button type="button" class="btn" data-b="reload">تحديث من GitHub</button>' +
-        '<button type="button" class="btn" id="pr-gh" data-b="gh">' + (token() ? "GitHub: مربوط ✓" : "ربط GitHub") + '</button></div></div>' +
-      '<div class="set-card">' +
-        '<div class="set-h"><div><b>🎞️ الشريط المتحرك</b><small>الشريط اللي يدور فوق فالمتجر — نص ولا أكثر يتناوبو</small></div>' +
-          '<button type="button" class="sw' + (marqOn ? " on" : "") + '" data-b="marq-toggle" aria-pressed="' + (marqOn ? "true" : "false") + '">' + (marqOn ? "مفعّل" : "مطفي") + '</button></div>' +
-        '<div class="set-list" id="set-marq">' +
-          (texts.length ? texts.map(function (t, i) {
-            return '<div class="set-item"><span class="set-num">' + (i + 1) + '</span>' +
-              '<input data-marq="' + i + '" value="' + esc(t) + '" placeholder="نص الشريط…" aria-label="نص الشريط ' + (i + 1) + '">' +
-              '<button type="button" class="pr-del" data-b="marq-del" data-i="' + i + '" aria-label="حذف النص">🗑</button></div>';
-          }).join("") : '<p class="sub">ما كاينش نصوص — زيد واحد.</p>') +
+      '<header class="sec-head">' +
+        '<div class="sec-title"><h1>إعدادات الواجهة</h1><p class="sub">الشريط المتحرك، اللوغو و الاسم، الألوان، التوصيل و المفاتيح — من data.js</p></div>' +
+        '<div class="sec-acts">' +
+          '<button type="button" class="btn dark" id="pr-pub-top" data-b="publish" disabled>حفظ و نشر</button>' +
+          '<span class="sec-sep" aria-hidden="true"></span>' +
+          '<button type="button" class="btn icon" data-b="reload" title="تحديث من GitHub" aria-label="تحديث من GitHub">↻</button>' +
+          '<button type="button" class="btn gh" id="pr-gh" data-b="gh">' + (token() ? "GitHub: مربوط ✓" : "ربط GitHub") + '</button>' +
         '</div>' +
-        '<button type="button" class="btn mini" data-b="marq-add">+ زيد نص</button>' +
-        '<p class="sub set-note">كي تطفي المفتاح الشريط يختفي كامل من المتجر.</p>' +
-      '</div>' +
-      '<div class="set-card">' +
-        '<div class="set-h"><div><b>🏷️ التوب بار و الشكل</b></div></div>' +
-        '<div class="pr-grid">' +
-          '<div class="pr-f"><label for="s-pos">بلاصة اسم المتجر</label>' + sel("s-pos", u.brandPos || "center", [["center", "وسط"], ["right", "يمين"], ["left", "يسار"]]) + '</div>' +
-          '<div class="pr-f"><label for="s-logo">اللوغو (اسم الملف ولا رابط)</label><input id="s-logo" dir="ltr" value="' + esc(u.logo || "") + '" placeholder="logo-bhb.png"></div>' +
-          '<div class="pr-f"><label for="s-align">محاذاة العنوان</label>' + sel("s-align", u.align || "center", [["center", "وسط"], ["right", "يمين"], ["left", "يسار"]]) + '</div>' +
-          '<div class="pr-f"><label for="s-anim">حركة زر الشراء</label>' + sel("s-anim", u.buyAnim || "shine", [["shine", "لمعان"], ["pulse", "نبض"], ["bounce", "خفيف"], ["none", "بلا حركة"]]) + '</div>' +
-        '</div>' +
-        '<div class="set-tgs">' +
-          swSetting("s-single", "كلشي فصفحة وحدة (بلا انتقال بين الصفحات)", u.singlePage !== false) +
-          swSetting("s-qty", "زر الكمية (+/−)", u.qtyStepper !== false) +
-          swSetting("s-sticky", "الشريط السفلي الثابت (المجموع + اطلب الآن)", u.stickyBar !== false) +
-        '</div>' +
-      '</div>' +
-      '<div class="set-card">' +
-        '<div class="set-h"><div><b>🚚 التوصيل (العام)</b><small>لكل ولاية من قسم «أسعار التوصيل»</small></div></div>' +
-        '<div class="pr-grid">' +
-          '<div class="pr-f"><label for="s-dhome">للدار (دج)</label><input id="s-dhome" type="number" inputmode="decimal" value="' + esc(d.home == null ? 600 : d.home) + '"></div>' +
-          '<div class="pr-f"><label for="s-doffice">للمكتب (دج)</label><input id="s-doffice" type="number" inputmode="decimal" value="' + esc(d.office == null ? 450 : d.office) + '"></div>' +
-          '<div class="pr-f"><label for="s-dfree">توصيل بلاش من (0 = بلا)</label><input id="s-dfree" type="number" inputmode="decimal" value="' + esc(d.freeFrom || 0) + '"></div>' +
-        '</div>' +
+      '</header>' +
+      '<div class="set-grid">' +
+        '<section class="set-card span2">' +
+          '<div class="set-h"><span class="set-ico" aria-hidden="true">🎞️</span><div class="set-ht"><b>الشريط المتحرك</b><small>الشريط اللي يدور فوق فالمتجر — نص ولا أكثر يتناوبو</small></div>' +
+            '<button type="button" class="sw' + (marqOn ? " on" : "") + '" data-b="marq-toggle" aria-pressed="' + (marqOn ? "true" : "false") + '">' + (marqOn ? "مفعّل" : "مطفي") + '</button></div>' +
+          '<div class="set-list" id="set-marq">' +
+            (texts.length ? texts.map(function (t, i) {
+              return '<div class="set-item"><span class="set-num">' + (i + 1) + '</span>' +
+                '<input data-marq="' + i + '" value="' + esc(t) + '" placeholder="نص الشريط…" aria-label="نص الشريط ' + (i + 1) + '">' +
+                '<button type="button" class="pr-del" data-b="marq-del" data-i="' + i + '" aria-label="حذف النص">🗑</button></div>';
+            }).join("") : '<p class="sub">ما كاينش نصوص — زيد واحد.</p>') +
+          '</div>' +
+          '<button type="button" class="btn mini" data-b="marq-add">＋ زيد نص</button>' +
+          '<p class="sub set-note">كي تطفي المفتاح الشريط يختفي كامل من المتجر.</p>' +
+        '</section>' +
+        '<section class="set-card">' +
+          '<div class="set-h"><span class="set-ico" aria-hidden="true">🏷️</span><div class="set-ht"><b>الاسم و اللوغو</b><small>التوب بار تاع المتجر</small></div></div>' +
+          '<div class="set-fields">' +
+            '<div class="fld full"><label for="s-logo">اللوغو (اسم الملف ولا رابط)</label><input id="s-logo" dir="ltr" value="' + esc(u.logo || "") + '" placeholder="logo-bhb.png"></div>' +
+            '<div class="fld"><label for="s-pos">بلاصة اسم المتجر</label>' + sel("s-pos", u.brandPos || "center", [["center", "وسط"], ["right", "يمين"], ["left", "يسار"]]) + '</div>' +
+            '<div class="fld"><label for="s-align">محاذاة العنوان</label>' + sel("s-align", u.align || "center", [["center", "وسط"], ["right", "يمين"], ["left", "يسار"]]) + '</div>' +
+            '<div class="fld full"><label for="s-anim">حركة زر الشراء</label>' + sel("s-anim", u.buyAnim || "shine", [["shine", "لمعان"], ["pulse", "نبض"], ["bounce", "خفيف"], ["none", "بلا حركة"]]) + '</div>' +
+          '</div>' +
+        '</section>' +
+        '<section class="set-card">' +
+          '<div class="set-h"><span class="set-ico" aria-hidden="true">🎨</span><div class="set-ht"><b>الألوان</b><small>لون المتجر الأساسي (الأزرار، الحواف، العروض) و لون الشارات</small></div></div>' +
+          '<div class="colrow">' +
+            '<label class="colpick" for="s-cbrand"><input type="color" id="s-cbrand" value="' + esc(cBrand) + '"><span>الأساسي</span></label>' +
+            '<label class="colpick" for="s-caccent"><input type="color" id="s-caccent" value="' + esc(cAccent) + '"><span>الشارات</span></label>' +
+          '</div>' +
+          '<div class="presets" role="group" aria-label="ألوان جاهزة">' +
+            PRESETS.map(function (c) { return '<button type="button" class="preset' + (c.toLowerCase() === String(cBrand).toLowerCase() ? " on" : "") + '" data-cset="' + c + '" style="background:' + c + '" aria-label="لون ' + c + '"></button>'; }).join("") +
+          '</div>' +
+        '</section>' +
+        '<section class="set-card">' +
+          '<div class="set-h"><span class="set-ico" aria-hidden="true">🚚</span><div class="set-ht"><b>التوصيل (العام)</b><small>لكل ولاية من قسم «أسعار التوصيل»</small></div></div>' +
+          '<div class="set-fields">' +
+            '<div class="fld"><label for="s-dhome">للدار (دج)</label><input id="s-dhome" type="number" inputmode="decimal" value="' + esc(d.home == null ? 600 : d.home) + '"></div>' +
+            '<div class="fld"><label for="s-doffice">للمكتب (دج)</label><input id="s-doffice" type="number" inputmode="decimal" value="' + esc(d.office == null ? 450 : d.office) + '"></div>' +
+            '<div class="fld full"><label for="s-dfree">توصيل بلاش من (0 = بلا)</label><input id="s-dfree" type="number" inputmode="decimal" value="' + esc(d.freeFrom || 0) + '"></div>' +
+          '</div>' +
+        '</section>' +
+        '<section class="set-card">' +
+          '<div class="set-h"><span class="set-ico" aria-hidden="true">⚙️</span><div class="set-ht"><b>المفاتيح</b><small>واش يبان و كيفاش يخدم المتجر</small></div></div>' +
+          '<div class="tgls">' +
+            tgl("s-single", "كلشي فصفحة وحدة", "الزبون ما يتنقلش لصفحة أخرى", u.singlePage !== false) +
+            tgl("s-qty", "زر الكمية (+/−)", "يبان للزبون باش يزيد ولا ينقص الكمية", u.qtyStepper !== false) +
+            tgl("s-sticky", "الشريط السفلي الثابت", "المجموع + «اطلب الآن» ديما بانيين", u.stickyBar !== false) +
+          '</div>' +
+        '</section>' +
       '</div>' +
       '<div class="pr-savebar" id="pr-savebar" hidden><div><span id="pr-sbmsg">عندك تغييرات ما تنشرت</span>' +
         '<button type="button" class="btn primary" id="pr-pub" data-b="publish">حفظ و نشر</button>' +
@@ -726,6 +833,7 @@
     var bar = el("pr-savebar"); if (bar) bar.hidden = !st.dirty;
     var sb = el("pr-sbmsg"); if (sb && st.dirty) sb.textContent = dirtyLabel();
     var gh = el("pr-gh"); if (gh) gh.textContent = token() ? "GitHub: مربوط ✓" : "ربط GitHub";
+    var top = el("pr-pub-top"); if (top) top.disabled = !st.dirty;
   }
   function renderSettings() {
     if (!st.setRoot || !st.setRoot.isConnected) return;
@@ -754,6 +862,11 @@
       if (id === "s-dhome") st.dl.home = toNum(t.value);
       if (id === "s-doffice") st.dl.office = toNum(t.value);
       if (id === "s-dfree") st.dl.freeFrom = toNum(t.value);
+    }
+    else if (id === "s-cbrand" || id === "s-caccent") {
+      st.ui = st.ui || {}; st.ui.colors = st.ui.colors || {};
+      if (id === "s-cbrand") st.ui.colors.brand = t.value;
+      if (id === "s-caccent") st.ui.colors.accent = t.value;
     } else return;
     touch(); paintSettings();
   }
@@ -961,9 +1074,12 @@
     if (!token()) { openToken(); return; }
 
     st.busy = true;
-    var btn = el("pr-pub");
-    if (btn) { btn.disabled = true; btn.textContent = "جاري النشر…"; }
-    function resetBtn() { if (btn) { btn.disabled = false; btn.textContent = "حفظ و نشر"; } }
+    var btn = el("pr-pub"), topBtn = el("pr-pub-top");
+    function pubBtn(txt, dis) {
+      [btn, topBtn].forEach(function (b) { if (b) { b.textContent = txt; b.disabled = !!dis; } });
+    }
+    pubBtn("جاري النشر…", true);
+    function resetBtn() { pubBtn("حفظ و نشر", !st.dirty); }
 
     getContents().then(function (f) {
       var out = patchStore(f.text, patch);
@@ -1086,6 +1202,20 @@
     var t = ev.target;
     if (!t || !t.closest) return;
     var n;
+    n = t.closest("[data-dwr-close]");
+    if (n) { st.openId = null; paint(); return; }
+    n = t.closest("[data-menu]");
+    if (n) {
+      var mIdx = Number(n.getAttribute("data-menu"));
+      if (el("pr-acts")) closeMenu(); else openMenu(mIdx, n);
+      return;
+    }
+    n = t.closest("[data-cset]");
+    if (n) {
+      st.ui = st.ui || {}; st.ui.colors = st.ui.colors || {};
+      st.ui.colors.brand = n.getAttribute("data-cset");
+      touch(); renderSettings(); return;
+    }
     n = t.closest("[data-tg]");
     if (n) {
       var key = n.getAttribute("data-tg"), i = Number(n.getAttribute("data-i"));
@@ -1127,14 +1257,24 @@
     n = t.closest("[data-b]"); if (n) { doBtn(n.getAttribute("data-b"), n); return; }
   }
 
+  document.addEventListener("click", function (ev) {
+    if (!el("pr-acts")) return;
+    var t = ev.target;
+    if (t && t.closest && (t.closest("#pr-acts") || t.closest("[data-menu]") || t.closest("#pr-modal"))) return;
+    closeMenu();
+  });
+  window.addEventListener("resize", function () { closeMenu(); });
+  window.addEventListener("scroll", function () { closeMenu(); }, true);
   document.addEventListener("keydown", function (ev) {
     if (ev.key !== "Escape") return;
     var onP = !!(st.root && st.root.isConnected), onS = !!(st.setRoot && st.setRoot.isConnected);
     if (!onP && !onS) return;
+    if (el("pr-acts")) { closeMenu(); return; }
     var tk = el("pr-tk");
     if (tk && tk.innerHTML) { closeToken(); return; }
     if (st.blk || st.addEl) { closeBox(); return; }
-    if (st.edit) closeModal();
+    if (st.edit) { closeModal(); return; }
+    if (st.openId) { st.openId = null; paint(); }
   });
 
   window.addEventListener("beforeunload", function (e) {
@@ -1161,6 +1301,7 @@
   function mount(root, opt) {
     st.root = root;
     st.setRoot = null;
+    st.openId = null; closeMenu();
     st.toast = (opt && opt.toast) || function () {};
     if (!st.inited) loadState();
     root.innerHTML = shell();
