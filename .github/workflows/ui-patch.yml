@@ -1,0 +1,28 @@
+name: ui-patch
+on:
+  push:
+    paths:
+      - '.ghui/apply.py'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply patch
+        run: python3 .ghui/apply.py
+      - name: Check syntax
+        run: |
+          node --check store/products.js
+          node --check store/sw.js
+      - name: Commit and clean
+        run: |
+          git config user.name "pally-bot"
+          git config user.email "pally@users.noreply.github.com"
+          git add store/products.js store/products.css store/sw.js store/index.html
+          git rm -r -q --ignore-unmatch .ghui .github/workflows/ui-patch.yml .github/workflows/build-images.yml
+          git commit -m "admin: page type per product (landing/product/both) + product links + fix table overflow + sw v3"
+          git push
