@@ -19,7 +19,7 @@ h1{font-size:19px;margin:0}
 .btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;border-radius:10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none}
 .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.tab{padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:600;cursor:pointer}
+.tab{padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;color:var(--ink)}
 .tab.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .bar input,.bar select{font:inherit;font-size:13px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}
@@ -28,12 +28,13 @@ h1{font-size:19px;margin:0}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px}
 .kpi .k{font-size:12px;color:var(--muted)}
 .kpi .v{font-size:21px;font-weight:700}
-.card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:auto}
 table{width:100%;border-collapse:collapse;font-size:13px}
 thead th{background:#f1f5f9;color:#334155;font-size:12px;text-align:right;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
 tbody td{padding:10px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
 .ph{direction:ltr;text-align:right;color:#1e293b}
 .track{direction:ltr;font-family:ui-monospace,monospace;font-size:12px;color:#334155}
+.num{font-variant-numeric:tabular-nums}
 .tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700}
 .tag.new{background:#fef3c7;color:#713f12}.tag.sent{background:#dbeafe;color:#1e3a8a}
 .tag.ok{background:#dcfce7;color:#14532d}.tag.bad{background:#fee2e2;color:#7f1d1d}
@@ -46,7 +47,7 @@ tbody td{padding:10px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
 <main class="wrap">
   <div class="top">
     <div><h1>متابعة الطلبات</h1><div class="sub" id="upd">—</div></div>
-    <div style="display:flex;gap:8px"><a class="btn" href="dashboard.html">لوحة الطلبات</a><button class="btn primary" onclick="load(true)">تحديث</button></div>
+    <div style="display:flex;gap:8px"><a class="btn" href="app.html?p=orders">لوحة الطلبات</a><button class="btn primary" onclick="load(true)">تحديث</button></div>
   </div>
   <div class="tabs" id="tabs">
     <button class="tab" data-range="today">اليوم</button>
@@ -72,18 +73,14 @@ tbody td{padding:10px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
     </table>
   </div>
 </main>
+<script src="data.js"></script>
 <script>
-var WIL={1:"أدرار",2:"الشلف",3:"الأغواط",4:"أم البواقي",5:"باتنة",6:"بجاية",7:"بسكرة",8:"بشار",9:"البليدة",10:"البويرة",11:"تمنراست",12:"تبسة",13:"تلمسان",14:"تيارت",15:"تيزي وزو",16:"الجزائر",17:"الجلفة",18:"جيجل",19:"سطيف",20:"سعيدة",21:"سكيكدة",22:"سيدي بلعباس",23:"عنابة",24:"قالمة",25:"قسنطينة",26:"المدية",27:"مستغانم",28:"المسيلة",29:"معسكر",30:"ورقلة",31:"وهران",32:"البيض",33:"إليزي",34:"برج بوعريريج",35:"بومرداس",36:"الطارف",37:"تندوف",38:"تيسمسيلت",39:"الوادي",40:"خنشلة",41:"سوق أهراس",42:"تيبازة",43:"ميلة",44:"عين الدفلى",45:"النعامة",46:"عين تموشنت",47:"غرداية",48:"غليزان",49:"تيميمون",50:"برج باجي مختار",51:"أولاد جلال",52:"بني عباس",53:"عين صالح",54:"عين قزام",55:"تقرت",56:"جانت",57:"المغير",58:"المنيعة"};
-function num(n){return String(Math.round(Number(n)||0))}
-function wlabel(v){var k=String(Number(v)||v); return WIL[k]? (k+" - "+WIL[k]) : (v||"");}
-const API="https://script.google.com/macros/s/AKfycbzaaaYNe6MD1m_eBubEkzojuh8mK5c_4cOmPI7JLNpKj8pAtAaDCso-hVnN2R6iEUCg/exec";
+const COD=window.COD;
+const num=COD.num, wlabel=COD.wilayaLabel, cls=COD.statusCls, jsonp=COD.jsonp;
 let DATA=[], RANGE="all";
-function jsonp(p){return new Promise((res,rej)=>{const cb="cb"+Math.round(Math.random()*1e9);const s=document.createElement("script");const t=setTimeout(()=>{clean();rej(new Error("timeout"))},25000);function clean(){clearTimeout(t);delete window[cb];s.remove()}window[cb]=d=>{clean();res(d)};s.onerror=()=>{clean();rej(new Error("network"))};s.src=API+"?"+new URLSearchParams(p)+"&callback="+cb;document.body.appendChild(s)})}
 async function load(spin){
   try{
-    const d=await jsonp({listorders:1});
-    if(!d||!d.ok)throw new Error((d&&d.error)||"خطأ");
-    DATA=d.rows||[];
+    DATA=await COD.loadOrders();
     document.getElementById("upd").textContent="آخر تحديث: "+new Date().toLocaleTimeString("ar-DZ");
     kpis();render();
   }catch(e){document.getElementById("rows").innerHTML='<tr><td colspan="9" class="empty">تعذّر التحميل: '+e.message+'</td></tr>'}
@@ -97,7 +94,6 @@ function inRange(r){
   if(RANGE==="month")return now-t<31*day;
   return true;
 }
-function cls(s){return s==="جديد"?"new":s==="أُرسل"?"sent":s==="مؤكد"?"ok":s==="ملغى"?"bad":"wait"}
 function kpis(){
   const R=DATA.filter(inRange);
   const c=s=>R.filter(r=>r.status===s).length;
@@ -115,7 +111,7 @@ function render(){
   const f=document.getElementById("f").value;
   const rows=DATA.filter(inRange).filter(r=>{
     const okF=!f||r.status===f;
-    const okQ=!q||[r.name,r.phone,r.commune,r.product,r.tracking].join(" ").toLowerCase().includes(q);
+    const okQ=!q||[r.name,r.phone,r.commune,r.product,r.tracking,wlabel(r.wilaya)].join(" ").toLowerCase().includes(q);
     return okF&&okQ;
   });
   if(!rows.length){document.getElementById("rows").innerHTML='<tr><td colspan="9" class="empty">ما كاينش نتائج</td></tr>';return}
@@ -129,7 +125,7 @@ function render(){
     '<td data-l="الولاية">'+wlabel(r.wilaya)+"</td>"+
     '<td data-l="البلدية">'+(r.commune||"")+"</td>"+
     '<td data-l="المنتوج">'+(r.product||"")+"</td>"+
-    '<td data-l="المجموع">'+num(r.total)+"</td></tr>").join("");
+    '<td data-l="المجموع" class="num">'+num(r.total)+"</td></tr>").join("");
 }
 document.getElementById("tabs").addEventListener("click",e=>{
   const b=e.target.closest("[data-range]"); if(!b)return;
