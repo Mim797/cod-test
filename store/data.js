@@ -209,3 +209,24 @@ window.STORE = {
 
 /* أرقام بلا فراغات — بيد RTL كانت تقلب 3 800 ← 8003 */
 Number.prototype.toLocaleString = function(){ try { return new Intl.NumberFormat('en-US',{useGrouping:false}).format(Number(this)); } catch(e){ return String(Number(this)); } };
+
+/* ── إعدادات الواجهة (اللوغو + الألوان) — تطبيق مباشر على صفحة المتجر ── */
+(function(){
+  if (typeof document === "undefined" || !document.documentElement) return;
+  function hex(v){ return /^#[0-9a-fA-F]{6}$/.test(String(v || "")); }
+  function apply(){
+    try {
+      var U = (window.STORE || {}).ui || {};
+      if (document.querySelector) {
+        var lg = document.querySelector(".blogo");
+        if (lg && U.logo) lg.setAttribute("src", U.logo);
+      }
+      var c = U.colors || {};
+      var st = document.documentElement.style;
+      if (st && hex(c.brand)) st.setProperty("--c", c.brand);
+      if (st && hex(c.accent)) st.setProperty("--gold", c.accent);
+    } catch (e) {}
+  }
+  apply();
+  if (document.addEventListener) document.addEventListener("DOMContentLoaded", apply);
+})();
