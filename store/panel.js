@@ -101,15 +101,104 @@
   var STATUS_COLOR = { "جديد": "#d97706", "مؤكد": "#15803d", "مؤجل": "#6d28d9", "أُرسل": "#1d4ed8", "ملغى": "#b91c1c" };
 
   /* ───────── الأعمدة (كيما Confirmation orders تاع أوكتوماتيك) ───────── */
+  /* قائمة الإجراءات المنسدلة (زر ▼ واحد كيما أوكتوماتيك) */
+  function actionItems(r) {
+    var items = [];
+    if (r.status !== "مؤكد" && r.status !== "ملغى") items.push({ a: "ok", t: "✅ تأكيد الطلب", c: "ok" });
+    if (r.status !== "ملغى" && r.status !== "مؤكد" && r.status !== "مؤجل") items.push({ a: "later", t: "⏳ تأجيل", c: "sched" });
+    if (r.tracking) items.push({ a: "bord", t: "📄 بورديرو", c: "" });
+    else if (r.status !== "ملغى") items.push({ a: "send", t: "🚚 إرسال للشركة", c: "blue" });
+    if (r.status !== "ملغى") items.push({ a: "cancel", t: "❌ إلغاء الطلب", c: "bad" });
+    items.push({ a: "trash", t: "🗑 حذف من اللوحة", c: "ghost" });
+    return items;
+  }
   function actionsCell(r) {
-    var row = esc(r.row), h = '<div class="acts">';
-    if (r.status !== "مؤكد" && r.status !== "ملغى") h += '<button type="button" class="btn mini ok" data-act="ok" data-row="' + row + '" aria-label="تأكيد الطلب">تأكيد</button>';
-    if (r.status !== "ملغى" && r.status !== "مؤكد" && r.status !== "مؤجل") h += '<button type="button" class="btn mini sched" data-act="later" data-row="' + row + '">تأجيل</button>';
-    if (r.tracking) h += '<button type="button" class="btn mini" data-act="bord" data-row="' + row + '">بورديرو</button>';
-    else if (r.status !== "ملغى") h += '<button type="button" class="btn mini blue" data-act="send" data-row="' + row + '">إرسال</button>';
-    if (r.status !== "ملغى") h += '<button type="button" class="btn mini bad" data-act="cancel" data-row="' + row + '">إلغاء</button>';
-    h += '<button type="button" class="btn mini ghost" data-act="trash" data-row="' + row + '" aria-label="حذف من اللوحة" title="حذف (سلة المحذوفات)">🗑</button></div>';
-    return h;
+    var row = esc(r.row);
+    return '<button type="button" class="acts-btn" data-menu="' + row + '" aria-haspopup="menu" aria-expanded="false" aria-label="إجراءات الطلب" title="إجراءات">▼</button>';
+  }
+
+  var menu = null;
+  function menuItems() { return menu && menu.el ? Array.prototype.slice.call(menu.el.querySelectorAll('[role="menuitem"]')) : []; }
+  function menuMove(step) {
+    var it = menuItems(); if (!it.length) return;
+    var i = it.indexOf(document.activeElement);
+    var j = i < 0 ? (step > 0 ? 0 : it.length - 1) : (i + step + it.length) % it.length;
+    try { it[j].focus(); } catch (e) {}
+  }
+  function closeMenu(refocus) {
+    if (!menu) return;
+    var m = menu; menu = null;
+    if (m.el && m.el.parentNode) m.el.parentNode.removeChild(m.el);
+    if (m.trigger) { m.trigger.setAttribute("aria-expanded", "false"); if (refocus) { try { m.trigger.focus(); } catch (e) {} } }
+    document.removeEventListener("pointerdown", onDocDown, true);
+    document.removeEventListener("keydown", onDocKey, true);
+    window.removeEventListener("resize", onWinMove);
+    window.removeEventListener("scroll", onWinMove, true);
+  }
+  function onDocDown(ev) {
+    if (!menu) return;
+    var t = ev.target;
+    if (menu.el && t && menu.el.contains(t)) return;
+    if (menu.trigger && t && (menu.trigger === t || menu.trigger.contains(t))) return;
+    closeMenu(false);
+  }
+  function onDocKey(ev) {
+    if (!menu) return;
+    var k = ev.key;
+    if (k === "Escape") { ev.preventDefault(); ev.stopPropagation(); closeMenu(true); return; }
+    if (k === "ArrowDown") { ev.preventDefault(); menuMove(1); return; }
+    if (k === "ArrowUp") { ev.preventDefault(); menuMove(-1); return; }
+    if (k === "Home") { ev.preventDefault(); var a = menuItems(); if (a[0]) a[0].focus(); return; }
+    if (k === "End") { ev.preventDefault(); var b = menuItems(); if (b.length) b[b.length - 1].focus(); return; }
+    if (k === "Tab") { closeMenu(false); return; }
+  }
+  function onWinMove(ev) {
+    if (!menu) return;
+    if (ev && ev.type === "scroll" && ev.target && menu.el && menu.el.contains(ev.target)) return;
+    closeMenu(false);
+  }
+  function openMenu(btn) {
+    var row = btn.getAttribute("data-menu");
+    var r = getRow(row); if (!r) return;
+    if (menu && menu.trigger === btn) { closeMenu(true); return; }
+    closeMenu(false);
+    var el = document.createElement("div");
+    el.className = "acts-menu";
+    el.setAttribute("role", "menu");
+    el.setAttribute("aria-label", "إجراءات الطلب " + row);
+    el.innerHTML = '<div class="acts-menu-h">إجراءات #' + esc(r.row) + (r.name ? ' · ' + esc(r.name) : '') + '</div>' +
+      actionItems(r).map(function (it) {
+        return '<button type="button" role="menuitem" class="acts-mi' + (it.c ? ' ' + it.c : '') + '" data-act="' + it.a + '" data-row="' + esc(r.row) + '">' + it.t + '</button>';
+      }).join("");
+    document.body.appendChild(el);
+    var rc = btn.getBoundingClientRect();
+    var mw = el.offsetWidth, mh = el.offsetHeight;
+    var vw = window.innerWidth || document.documentElement.clientWidth;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var left = rc.left + rc.width / 2 - mw / 2;
+    if (left + mw > vw - 8) left = vw - mw - 8;
+    if (left < 8) left = 8;
+    var top = rc.bottom + 6;
+    if (top + mh > vh - 8) top = rc.top - mh - 6;
+    if (top < 8) top = 8;
+    el.style.left = Math.round(left) + "px";
+    el.style.top = Math.round(top) + "px";
+    menu = { el: el, trigger: btn };
+    btn.setAttribute("aria-expanded", "true");
+    document.addEventListener("pointerdown", onDocDown, true);
+    document.addEventListener("keydown", onDocKey, true);
+    window.addEventListener("resize", onWinMove);
+    window.addEventListener("scroll", onWinMove, true);
+    el.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest("[data-act]") : null;
+      if (!b) return;
+      var act = b.getAttribute("data-act"), rw = b.getAttribute("data-row");
+      ev.stopPropagation();
+      closeMenu(false);
+      doAction(act, rw, null);
+    });
+    var first = el.querySelector('[role="menuitem"]');
+    if (first) { try { first.focus(); } catch (e) {} }
   }
 
   function defCols() {
@@ -329,6 +418,7 @@
 
   function paintTable() {
     var head = el("pn-head"), body = el("pn-rows");
+    if (menu) closeMenu(false);
     if (!head || !body) return;
     var cols = visibleCols();
     head.innerHTML = cols.map(function (c) {
@@ -362,7 +452,9 @@
         var h = "<tr>";
         for (var i = 0; i < cols.length; i++) {
           var c = cols[i];
-          h += '<td' + (c.cls ? ' class="' + c.cls + '"' : "") + ">" + c.cell(r) + "</td>";
+          var v = c.cell(r);
+          if (v === "—") v = '<span class="nil">—</span>';
+          h += '<td' + (c.cls ? ' class="' + c.cls + '"' : "") + ">" + v + "</td>";
         }
         return h + "</tr>";
       }).join("");
@@ -558,6 +650,8 @@
       if (n) { st.range = n.getAttribute("data-range"); st.from = ""; st.to = ""; st.page = 1; syncInputs(); paintKpis(); paintTable(); return; }
       n = t.closest ? t.closest("[data-chip]") : null;
       if (n) { var s = n.getAttribute("data-chip"); st.status = st.status === s ? "" : s; st.page = 1; syncInputs(); paintKpis(); paintTable(); return; }
+      n = t.closest ? t.closest("[data-menu]") : null;
+      if (n) { ev.preventDefault(); openMenu(n); return; }
       n = t.closest ? t.closest("[data-act]") : null;
       if (n) { doAction(n.getAttribute("data-act"), n.getAttribute("data-row"), n); return; }
       n = t.closest ? t.closest("[data-b]") : null;
@@ -585,6 +679,7 @@
   /* ───────── mount ───────── */
   function mount(root, opt) {
     opt = opt || {};
+    closeMenu(false);
     st.root = root;
     st.view = opt.view === "track" ? "track" : "orders";
     st.toast = opt.toast || function () {};
