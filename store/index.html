@@ -83,6 +83,13 @@ textarea.in{min-height:80px;resize:vertical}
 .sticky b{font-size:18px}
 .sticky small{display:block;font-size:11px;color:var(--muted)}
 .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:24px;line-height:2}
+.zoomable{display:block;width:100%;padding:0;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
+.lb{position:fixed;inset:0;z-index:50;background:rgba(6,20,14,.92);display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s;cursor:zoom-out;-webkit-tap-highlight-color:transparent}
+.lb.on{opacity:1;visibility:visible}
+.lb img{max-width:100%;max-height:100%;width:auto;height:auto;border-radius:14px;transform:scale(.92);transition:transform .22s ease;box-shadow:0 20px 60px -20px #000}
+.lb.on img{transform:none}
+body.lb-open{overflow:hidden}
+@media (prefers-reduced-motion:reduce){.lb,.lb img{transition:none}}
 .hidden{display:none}
 </style>
 </head>
@@ -122,7 +129,7 @@ function totals(){var o=offerFor(st.qty),sub=Number(o.price)||0,del=delFor(st.wi
 function productHTML(){
   var hd=shown("headline")&&P.headline?P.headline:P.name;
   return '<div class="grid">'+
-  '<section class="card">'+(shown("images")&&P.images&&P.images[0]?'<div class="hero-img" id="mainImg"><img src="'+esc(P.images[0])+'" alt="'+esc(P.name)+'"></div>':'')+
+  '<section class="card">'+(shown("images")&&P.images&&P.images[0]?'<button type="button" class="hero-img zoomable" id="mainImg" aria-label="تكبير صورة المنتج"><img src="'+esc(P.images[0])+'" alt="'+esc(P.name)+'"></button>':'')+
   (shown("images")&&(P.images||[]).length>1?'<div class="thumbs">'+P.images.map(function(im,i){return '<button type="button" class="thumb'+(i===0?" on":"")+'" data-img="'+esc(im)+'"><img src="'+esc(im)+'" alt="صورة '+(i+1)+'" loading="lazy"></button>'}).join("")+'</div>':'')+
   '<h1 class="h1">'+esc(hd)+'</h1>'+(shown("subtitle")&&P.subtitle?'<p class="sub">'+esc(P.subtitle)+'</p>':'')+
   '<div style="display:flex;align-items:center;gap:10px;margin-top:10px"><b class="price">'+fmt(P.price)+' '+esc(P.currency||"دج")+'</b>'+(shown("oldPrice")&&P.oldPrice>P.price?'<s class="old">'+fmt(P.oldPrice)+'</s><span class="save">توفّر '+fmt(P.oldPrice-P.price)+'</span>':'')+'</div>'+
@@ -177,6 +184,11 @@ function productView(){
  if(P.headline||P.name)document.title=(P.headline||P.name)+" — الدفع عند الاستلام";
  $("#app").innerHTML=productHTML(); paint();
  var bar=document.createElement("div");bar.className="sticky";bar.innerHTML='<div class="sticky-in"><div><b id="stickyP"></b><small>الدفع عند الاستلام</small></div><button type="button" class="cta sm" onclick="document.getElementById(\'order\').scrollIntoView({behavior:\'smooth\'})">🛒 اطلب الآن</button></div>';document.body.appendChild(bar);paint();
+ var lb=document.createElement("div");lb.className="lb";lb.id="lb";lb.setAttribute("aria-hidden","true");lb.innerHTML='<img alt="">';document.body.appendChild(lb);
+ var lbOpen=function(src){if(!src)return;var im=lb.querySelector("img");im.src=src;im.alt=P.name;lb.classList.add("on");lb.setAttribute("aria-hidden","false");document.body.classList.add("lb-open")};
+ var lbClose=function(){if(!lb.classList.contains("on"))return;lb.classList.remove("on");lb.setAttribute("aria-hidden","true");document.body.classList.remove("lb-open")};
+ lb.addEventListener("click",lbClose);
+ document.addEventListener("keydown",function(ev){if(ev.key==="Escape")lbClose()});
  document.addEventListener("click",function(ev){
   var t=ev.target;
   var q=t.closest("[data-qty]");if(q){st.qty=parseInt(q.getAttribute("data-qty"),10);st.off=null;paint();return}
@@ -185,6 +197,7 @@ function productView(){
   var sz=t.closest("[data-size]");if(sz){st.size=sz.getAttribute("data-size");$$("[data-size]").forEach(function(b){b.classList.toggle("on",b===sz)});return}
   var co=t.closest("[data-color]");if(co){st.color=co.getAttribute("data-color");$$("[data-color]").forEach(function(b){b.classList.toggle("on",b===co)});return}
   var th=t.closest("[data-img]");if(th){$("#mainImg").innerHTML='<img src="'+th.getAttribute("data-img")+'" alt="'+P.name+'">';$$(".thumb").forEach(function(x){x.classList.toggle("on",x===th)});return}
+  var mi=t.closest("#mainImg");if(mi){var im=mi.querySelector("img");lbOpen(im?im.getAttribute("src"):"");return}
   if(t.closest("#submitBtn"))submit();
  });
  document.addEventListener("change",function(ev){
