@@ -1,5 +1,5 @@
 /* BHB Store — service worker بسيط: offline + تثبيت PWA */
-var VER = "bhb-v4";
+var VER = "bhb-v5";
 var SHELL = [
   "./",
   "index.html",
