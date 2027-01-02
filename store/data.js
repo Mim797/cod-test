@@ -17,6 +17,7 @@ window.STORE = {
     buyAnim: "shine",
     stickyBar: true,
     singlePage: true,
+    colors: { brand: "#dd3333", accent: "#dd9830" },
     landing: ["head", "gallery", "price", "offers", "desc", "delivery", "form", "bullets", "trust", "more"]
   },
 
