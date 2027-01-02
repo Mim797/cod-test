@@ -17,7 +17,7 @@ window.STORE = {
     buyAnim: "shine",
     stickyBar: true,
     singlePage: true,
-    landing: ["head", "gallery", "price", "offers", "bullets", "desc", "delivery", "form", "more"]
+    landing: ["head", "gallery", "price", "offers", "desc", "delivery", "form", "bullets", "trust", "more"]
   },
 
   /* 58 ولاية: [الرقم, الاسم] — تستعملها كل الصفحات (المتجر، اللوحة، المتابعة، التوصيل) */

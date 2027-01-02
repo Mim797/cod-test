@@ -13,7 +13,7 @@
   var RAW = "https://raw.githubusercontent.com/" + REPO.owner + "/" + REPO.repo + "/" + REPO.branch + "/" + REPO.path;
   var K = { token: "cod_gh_token", draft: "cod_products_draft_v1" };
   var HIDE_KEYS = ["images", "headline", "subtitle", "oldPrice", "sizes", "colors", "bullets", "description", "offers"];
-  var BLOCK_KEYS = ["head", "gallery", "price", "offers", "bullets", "desc", "delivery", "form", "more", "trust"];
+  var BLOCK_KEYS = ["head", "gallery", "price", "offers", "desc", "delivery", "form", "bullets", "trust", "more"];
   var HIDE_LABELS = {
     images: "الصور", headline: "العنوان الرئيسي", subtitle: "الوصف الفرعي",
     oldPrice: "الثمن القديم", sizes: "المقاسات", colors: "الألوان",
@@ -488,7 +488,7 @@
   function xMeta(t) { for (var i = 0; i < XTYPES.length; i++) if (XTYPES[i].t === t) return XTYPES[i]; return null; }
   function baseLanding() {
     var u = st.ui || (window.STORE && window.STORE.ui) || {};
-    return (u.landing && u.landing.length) ? u.landing.slice() : ["head", "gallery", "price", "offers", "bullets", "desc", "delivery", "form", "more"];
+    return (u.landing && u.landing.length) ? u.landing.slice() : ["head", "gallery", "price", "offers", "desc", "delivery", "form", "bullets", "trust", "more"];
   }
   function findBlock(p, id) { var b = (p && p.blocks) || []; for (var i = 0; i < b.length; i++) if (b[i] && String(b[i].id) === String(id)) return b[i]; return null; }
   function layoutShow(p) {

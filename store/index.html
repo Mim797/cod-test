@@ -46,6 +46,10 @@ h1,h2,h3,p{margin:0}
 .thumb img{width:100%;height:100%;object-fit:cover}
 .h1{font-size:26px;line-height:1.3;font-weight:800;margin-top:12px}
 .sub{color:var(--muted);font-size:15px;margin-top:6px}
+.head-c{text-align:center}
+.head-c .h1{font-size:28px;line-height:1.25}
+.head-c .sub{font-size:16px}
+.sum .r.sumh{font-weight:800;color:var(--deep);border-bottom:1px solid #d7f0e5;padding-bottom:6px}
 .bullets{display:grid;gap:8px;margin-top:14px;list-style:none;padding:0}
 .bullets li{background:#f8fbfa;border:1px solid #e6f2ec;border-radius:14px;padding:10px 12px;font-size:14.5px;font-weight:600}
 .desc{white-space:pre-line;font-size:15px;color:#334155;line-height:1.9}
@@ -134,11 +138,11 @@ function findP(id){var ps=S.products||[];for(var i=0;i<ps.length;i++)if(ps[i].id
 function shown(k){return !(P&&P.hide&&P.hide[k])}
 
 /* ── ترتيب عناصر الصفحة (سطور القسم «المنتجات» ← 📄 السطور) ── */
-var BLOCKS=["head","gallery","price","offers","bullets","desc","delivery","form","more","trust"];
+var BLOCKS=["head","gallery","price","offers","desc","delivery","form","bullets","trust","more"];
 function findBlock(id){var b=(P&&P.blocks)||[];for(var i=0;i<b.length;i++)if(b[i]&&String(b[i].id)===String(id))return b[i];return null}
 function layoutShow(){
   var u=S.ui||{};
-  var def=(u.landing&&u.landing.length)?u.landing.slice():["head","gallery","price","offers","bullets","desc","delivery","form","more"];
+  var def=(u.landing&&u.landing.length)?u.landing.slice():["head","gallery","price","offers","desc","delivery","form","bullets","trust","more"];
   var L=(P&&Array.isArray(P.layout)&&P.layout.length)?P.layout.slice():def;
   return L.map(String).filter(function(k){
     if(k.indexOf("x:")===0)return !!findBlock(k.slice(2));
@@ -174,11 +178,11 @@ function blockHTML(k){
   if(k==="head"){
     var hd=(shown("headline")&&P.headline)?P.headline:P.name;
     if(!hd)return "";
-    return '<section class="card"><h1 class="h1" style="margin-top:0">'+esc(hd)+'</h1>'+(shown("subtitle")&&P.subtitle?'<p class="sub">'+esc(P.subtitle)+'</p>':'')+'</section>';
+    return '<section class="card head-c"><h1 class="h1" style="margin-top:0">'+esc(hd)+'</h1>'+(shown("subtitle")&&P.subtitle?'<p class="sub">'+esc(P.subtitle)+'</p>':'')+'</section>';
   }
   if(k==="gallery"){
     if(!shown("images")||!(P.images||[]).length)return "";
-    return '<section class="card"><button type="button" class="hero-img zoomable" id="mainImg" aria-label="تكبير صورة المنتج"><img src="'+esc(P.images[0])+'" alt="'+esc(P.name)+'"></button>'+
+    return '<section class="card"><button type="button" class="hero-img zoomable" id="mainImg" aria-label="تكبير صورة المنتج"><img src="'+esc(P.images[0])+'" alt="'+esc(P.name)+'" fetchpriority="high"></button>'+
       (MODE!=="landing"&&P.images.length>1?'<div class="thumbs">'+P.images.map(function(im,i){return '<button type="button" class="thumb'+(i===0?" on":"")+'" data-img="'+esc(im)+'"><img src="'+esc(im)+'" alt="صورة '+(i+1)+'" loading="lazy"></button>'}).join("")+'</div>':'')+'</section>';
   }
   if(k==="price"){
@@ -201,7 +205,7 @@ function blockHTML(k){
   }
   if(k==="delivery"){
     var d=S.delivery||{};
-    return '<section class="card"><h2 class="h1" style="font-size:19px;margin-top:0">🚚 التوصيل</h2><ul class="bullets">'+
+    return '<section class="card"><h2 class="h1" style="font-size:19px;margin-top:0">🚚 سعر التوصيل حسب المدينة</h2><ul class="bullets">'+
       '<li>🏠 للدار: '+fmt(d.home==null?0:d.home)+' '+esc(P.currency||"دج")+'</li>'+
       '<li>🏢 للمكتب: '+fmt(d.office==null?0:d.office)+' '+esc(P.currency||"دج")+'</li>'+
       (d.freeFrom>0?'<li>🎉 توصيل بلاش من '+fmt(d.freeFrom)+' '+esc(P.currency||"دج")+'</li>':'')+
@@ -223,13 +227,13 @@ function offersHTML(){return (P.offers||[]).map(function(o,i){var on=Number(o.qt
 function wopts(){return WIL.filter(function(w){return !wOff(w[0])}).map(function(w){return '<option value="'+w[0]+'"'+(String(st.wilaya)===String(w[0])?" selected":"")+'>'+w[0]+' - '+esc(w[1])+'</option>'}).join("")}
 function communeHTML(){var list=CM[("0"+st.wilaya).slice(-2)]||CM[String(st.wilaya)];if(list&&list.length)return '<select id="fCommune" class="in" required><option value="">🏘️ البلدية</option>'+list.map(function(c){return '<option>'+esc(c)+'</option>'}).join("")+'</select>';return '<input id="fCommune" class="in" placeholder="🏘️ البلدية" required>'}
 function ctaText(){return (P&&P.cta)?P.cta:"🛒 اطلب الآن"}
-function formHTML(){return '<section class="card" id="order"><h2 class="h1" style="font-size:20px;text-align:center">املأ معلوماتك 🚀</h2><p class="sub" style="text-align:center">💵 الدفع عند الاستلام · 🚚 58 ولاية</p>'+
- '<label class="lbl" for="fName">الاسم</label><input id="fName" class="in" autocomplete="name" placeholder="الاسم الكامل">'+
+function formHTML(){return '<section class="card" id="order"><h2 class="h1" style="font-size:20px;text-align:center">اطلب من هنا و سنتصل بك لتأكيد المعلومات</h2><p class="sub" style="text-align:center">💵 الدفع عند الاستلام · 🚚 58 ولاية</p>'+
+ '<label class="lbl" for="fName">الاسم الكامل</label><input id="fName" class="in" autocomplete="name" placeholder="الاسم الكامل">'+
  '<label class="lbl" for="fPhone">الهاتف</label><input id="fPhone" class="in" dir="ltr" inputmode="tel" placeholder="0555123456">'+
  '<div class="two"><div><label class="lbl" for="fWilaya">الولاية</label><select id="fWilaya" class="in"><option value="">📍 الولاية</option>'+wopts()+'</select></div><div><label class="lbl" for="fCommune">البلدية</label><span id="communeWrap">'+communeHTML()+'</span></div></div>'+
  '<label class="lbl">نوع التوصيل</label><div class="row" id="dtypeRow"><button type="button" class="chip'+(st.dtype==="home"?" on":"")+'" data-dtype="home">🏠 للدار</button><button type="button" class="chip'+(st.dtype==="office"?" on":"")+'" data-dtype="office">🏢 للمكتب</button></div>'+
  '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span class="lbl" style="margin:0">الكمية</span><div class="qty"><button type="button" class="qb" data-step="-1">−</button><span class="qv" id="qval">'+st.qty+'</span><button type="button" class="qb plus" data-step="1">+</button></div></div>'+
- '<div class="sum"><div class="r"><span>المنتج</span><span>'+esc(P.name)+'</span></div><div class="r"><span>الكمية</span><span id="sQty">'+st.qty+'</span></div><div class="r"><span>ثمن السلعة</span><span id="sSub"></span></div><div class="r"><span>التوصيل</span><span id="sDel"></span></div><div class="r total"><span>المجموع</span><span id="sTotal"></span></div></div>'+
+ '<div class="sum"><div class="r sumh"><span>ملخص الطلب</span><span></span></div><div class="r"><span>المنتج</span><span>'+esc(P.name)+'</span></div><div class="r"><span>الكمية</span><span id="sQty">'+st.qty+'</span></div><div class="r"><span>ثمن السلعة</span><span id="sSub"></span></div><div class="r"><span>التوصيل</span><span id="sDel"></span></div><div class="r total"><span>المجموع</span><span id="sTotal"></span></div></div>'+
  '<button type="button" class="cta" id="submitBtn">'+esc(ctaText())+'</button><p class="note">بالضغط على «اطلب الآن» تسجّل طلبك — ما تخلصش قبل ما توصلك.</p><div class="err" id="errBox"></div></section>'}
 
 function fillCommunes(){var w=$("#communeWrap");if(w&&st.wilaya)w.innerHTML=communeHTML()}
